@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Ahsam ka Easypaisa + WhatsApp number: 03279435416 (Muhammad Ahsam). wa.me link mein 923279435416 hai. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -26,6 +27,7 @@ h1{font-size:34px;font-weight:800;margin-bottom:8px}
 .btn{display:inline-block;background:linear-gradient(90deg,#e50914,#ec4899);color:#fff;border:none;padding:14px 26px;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;margin-top:14px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.btn-whatsapp{background:#25d366;color:#fff}
 .badge{display:inline-block;background:#f59e0b;color:#111;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;margin-top:10px}
 .note{color:#b8b8d0;font-size:14px;line-height:1.7;margin-top:14px}
 input,select{width:100%;padding:13px;background:#18181b;border:1px solid #3f3f46;border-radius:8px;color:#fff;font-size:15px;margin:8px 0;outline:none}
@@ -60,14 +62,20 @@ footer a{color:#b8b8d0}
 </div>
 
 <div class="card">
-<h2>📱 JazzCash / Easypaisa se pay karein (manual)</h2>
-<p class="note">Rs. 499 apne JazzCash ya Easypaisa se bhejein, phir neeche apna transaction ID likh kar request bhejein. Admin 24 ghante mein payment check karke Pro activate kar dega.</p>
+<h2>📱 Easypaisa se pay karein (manual)</h2>
+<p class="note">Neeche diye gaye Easypaisa number par <b>Rs. 499 / month</b> bhejein, phir <b>WhatsApp par screenshot</b> bhej dein aur neeche apna <b>Transaction ID</b> bhi likh dein — <b>5–10 minute mein Pro active</b> ho jayega.</p>
+<div style="background:rgba(37,211,102,.12);border:1px solid #25d366;border-radius:12px;padding:16px;margin:14px 0;text-align:center">
+<div style="color:#b8b8d0;font-size:14px">Easypaisa Number</div>
+<div style="font-size:26px;font-weight:800;letter-spacing:1px;margin:4px 0">03279435416</div>
+<div style="color:#b8b8d0;font-size:14px">Muhammad Ahsam</div>
+<button class="btn btn-whatsapp" style="margin-top:10px;padding:10px 20px;font-size:14px" onclick="copyNumber()">Number Copy Karein</button>
+</div>
+<a class="btn btn-whatsapp" href="https://wa.me/923279435416?text=Mujhe%20AHSAM%20JARVIS%20Pro%20chahiye.%20Mera%20email%20hai%3A%20" target="_blank" rel="noopener">💬 WhatsApp par Screenshot Bhejein</a>
 {% if logged_in %}
-<select id="payMethod"><option value="">Method chunein</option><option>JazzCash</option><option>Easypaisa</option></select>
 <input type="text" id="txnId" placeholder="Transaction ID likhein (jaise 1234567890)">
-<button class="btn" id="manualBtn" onclick="sendManual()">Request Bhejein</button>
+<button class="btn btn-ghost" id="txnBtn" onclick="sendTxnId()">Transaction ID Bhejein</button>
 {% else %}
-<p class="note">Manual request ke liye pehle <a href="/login" style="color:#ff4d4d">login</a> karein ya <a href="/signup" style="color:#ff4d4d">free account</a> banayein.</p>
+<p class="note">Transaction ID bhejne ke liye pehle <a href="/login" style="color:#ff4d4d">login</a> karein ya <a href="/signup" style="color:#ff4d4d">free account</a> banayein.</p>
 {% endif %}
 <div id="msg"></div>
 </div>
@@ -77,6 +85,11 @@ footer a{color:#b8b8d0}
 <footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a> • <a href="/refund">Refund Policy</a><br>© 2026 AHSAM JARVIS</footer>
 </div>
 <script>
+function copyNumber(){
+  var n = '03279435416';
+  if(navigator.clipboard){ navigator.clipboard.writeText(n).then(function(){ showMsg('Number copy ho gaya!', true); }, function(){ showMsg('Number: 03279435416', true); }); }
+  else { showMsg('Number: 03279435416', true); }
+}
 function showMsg(t, ok){
   var m = document.getElementById('msg'); if(!m) return;
   m.style.display = 'block'; m.style.color = ok ? '#22c55e' : '#f87171'; m.textContent = t;
@@ -90,19 +103,17 @@ async function startCheckout(){
     else if(d.url){ window.location.href = d.url; }
   }catch(e){ showMsg('Payment shuru nahi ho saka, dobara try karein.', false); b.disabled = false; b.textContent = 'Card se Pay Karein — Stripe'; }
 }
-async function sendManual(){
-  var method = document.getElementById('payMethod').value;
+async function sendTxnId(){
   var txn = document.getElementById('txnId').value.trim();
-  if(!method){ showMsg('Pehle JazzCash ya Easypaisa chunein.', false); return; }
-  if(!txn){ showMsg('Transaction ID likhein.', false); return; }
-  var b = document.getElementById('manualBtn'); b.disabled = true; b.textContent = 'Bhej rahe hain...';
+  if(!txn || txn.length < 4){ showMsg('Sahi transaction ID likhein (kam az kam 4 characters).', false); return; }
+  var b = document.getElementById('txnBtn'); b.disabled = true; b.textContent = 'Bhej rahe hain...';
   try{
-    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({method: method, txn_id: txn})});
+    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({method: 'Easypaisa', txn_id: txn})});
     var d = await r.json();
     if(d.error){ showMsg(d.error, false); }
     else { showMsg(d.message || 'Request mil gayi hai.', true); }
   }catch(e){ showMsg('Request nahi bheji ja saki, dobara try karein.', false); }
-  b.disabled = false; b.textContent = 'Request Bhejein';
+  b.disabled = false; b.textContent = 'Transaction ID Bhejein';
 }
 </script>
 </body>

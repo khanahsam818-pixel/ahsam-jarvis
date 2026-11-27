@@ -1,10 +1,15 @@
 """
-AHSAM JARVIS PRO v6 - Paid-Launch Ready Creator Suite
+AHSAM JARVIS PRO v6.1 - Paid-Launch Ready Creator Suite
 Flask + SQLite (local) / PostgreSQL (Render production)
 
+v6.1 changes (Easypaisa-only manual Pro): number site par nahi dikhaya jata —
+request WhatsApp par aati hai, admin wahan Easypaisa number bhejta hai,
+phir user Transaction ID bhejta hai (status 'pending'). Koi admin email nahi.
+JazzCash hata diya gaya hai; Stripe skeleton jaisa tha waisa hi hai.
+
 v6 adds (paid-launch blockers fixed):
-1. PAYMENT: Stripe Checkout skeleton (optional keys) + JazzCash/Easypaisa
-   manual Pro requests. users.is_pro unlocks unlimited use.
+1. PAYMENT: Stripe Checkout skeleton (optional keys) + Easypaisa-only
+   manual Pro requests (number site par nahi dikhaya jata).
 2. DATABASE: DATABASE_URL par PostgreSQL (Render), warna SQLite (local).
    Sab queries ek DB wrapper se jati hain ("?" -> "%s" auto-convert).
 3. EMAIL OTP production-safe: TEST MODE OTP sirf localhost/debug par dikhta
@@ -478,7 +483,7 @@ def ai_key_error():
 # ---------- Freemium limits (v5/v6) ----------
 # Public tools: bina login, roz 3 free per tool (session counter, date-wise reset).
 # Logged-in free users: analyzer roz 10, ideas roz 10. Pro (users.is_pro=1) unlimited.
-# v6: Pro Stripe Checkout + JazzCash/Easypaisa manual request se activate hota hai.
+# v6.1: Pro Stripe Checkout + Easypaisa-only manual request se activate hota hai.
 
 def _today_str():
     return datetime.now().strftime("%Y-%m-%d")
@@ -719,7 +724,7 @@ def terms():
 def refund():
     return render_template("refund.html")
 
-# ---------- Payment: Stripe Checkout + manual JazzCash/Easypaisa (v6) ----------
+# ---------- Payment: Stripe Checkout + manual Easypaisa-only (v6.1) ----------
 # Sab keys optional hain - Stripe set nahi to app phir bhi chalti hai, aur
 # manual Pro request hamesha available rehta hai (admin approve karta hai).
 
@@ -745,7 +750,7 @@ def api_create_checkout():
     if err:
         return err
     if not STRIPE_CONFIGURED:
-        return jsonify({"error": "Payment abhi setup nahi hua hai. Admin se rabta karein, ya JazzCash/Easypaisa se manual Pro request bhejein."})
+        return jsonify({"error": "Payment abhi setup nahi hua hai. Admin se rabta karein, ya Easypaisa se manual Pro request bhejein."})
     try:
         email = session.get("email", "")
         checkout = stripe.checkout.Session.create(
@@ -795,8 +800,11 @@ def api_stripe_webhook():
 
 @app.route("/api/pro/manual", methods=["POST"])
 def api_pro_manual():
-    """JazzCash / Easypaisa se manual Pro request (logged-in only).
-    Admin 24 ghante mein payment check karke approve karega."""
+    """Easypaisa se manual Pro request (logged-in only). Number site par nahi
+    dikhaya jata — request WhatsApp par aati hai, admin wahan Easypaisa
+    number bhejta hai. Koi email is endpoint se nahi bheji jati.
+    Step 1: bina txn_id request -> status 'awaiting_payment'.
+    Step 2: txn_id ke saath -> status 'pending'."""
     err = require_login()
     if err:
         return err
@@ -804,18 +812,24 @@ def api_pro_manual():
         data = request.get_json(silent=True) or {}
         method = (data.get("method") or "").strip()
         txn_id = (data.get("txn_id") or "").strip()[:50]
-        if method not in ("JazzCash", "Easypaisa"):
-            return jsonify({"error": "Method JazzCash ya Easypaisa chunein."})
-        if not txn_id or len(txn_id) < 4:
-            return jsonify({"error": "Sahi transaction ID likhein (kam az kam 4 characters)."})
+        if method != "Easypaisa":
+            return jsonify({"error": "Sirf Easypaisa se payment hoti hai."})
         email = session.get("email", "")
+        if txn_id:
+            if len(txn_id) < 4:
+                return jsonify({"error": "Sahi transaction ID likhein (kam az kam 4 characters)."})
+            status = "pending"
+            message = "Request mil gayi hai. Payment check karke 5 minute mein Pro activate kar diya jayega."
+        else:
+            status = "awaiting_payment"
+            message = "Request mil gayi, payment details aap ko WhatsApp par bheji jayengi."
         conn = get_db()
         conn.execute(
-            "INSERT INTO pro_requests (email, method, txn_id, status, created_at) VALUES (?, ?, ?, 'pending', ?)",
-            (email, method, txn_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            "INSERT INTO pro_requests (email, method, txn_id, status, created_at) VALUES (?, ?, ?, ?, ?)",
+            (email, method, txn_id, status, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
         conn.commit()
         conn.close()
-        return jsonify({"ok": True, "message": "Request mil gayi hai. Admin 24 ghante mein payment check karke Pro activate kar dega."})
+        return jsonify({"ok": True, "message": message, "status": status})
     except Exception as e:
         print(f"manual pro error: {e}")
         return jsonify({"error": "Request nahi bheji ja saki, dobara try karein."})
@@ -1486,7 +1500,7 @@ def api_voiceover():
 def api_health():
     return jsonify({
         "ok": True,
-        "version": "v6",
+        "version": "v6.2",
         "db": "postgres" if USE_POSTGRES else "sqlite",
         "stripe_configured": STRIPE_CONFIGURED,
         "secret_key_set": app.secret_key != DEFAULT_SECRET,
