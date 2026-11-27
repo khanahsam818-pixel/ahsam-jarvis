@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free YouTube Channel Analyzer — AHSAM JARVIS</title>
+<meta name="description" content="Free YouTube channel analyzer: subs, views, Growth Score 0-100, Top 5 videos aur AI report — bina login, roz 3 free.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ahsam-jarvis.onrender.com/tools/analyzer">
+<meta property="og:title" content="Free YouTube Channel Analyzer — AHSAM JARVIS">
+<meta property="og:description" content="Kisi bhi channel ka score, top videos aur AI report — free, bina login.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+body{color:#f4f4f8;line-height:1.6;background:linear-gradient(135deg,#0a0a1a 0%,#12122e 45%,#1a0f2e 100%);background-attachment:fixed;min-height:100vh}
+a{color:#a78bfa}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 60px}
+header{position:sticky;top:0;z-index:10;background:rgba(14,14,34,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.09)}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;max-width:1080px;margin:0 auto}
+.brand{font-size:20px;font-weight:900;display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.logo{width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:11px;background:linear-gradient(135deg,#e50914,#ec4899 55%,#7c3aed)}
+.btn{display:inline-block;background:linear-gradient(135deg,#e50914,#ec4899);color:#fff;padding:11px 22px;border-radius:12px;text-decoration:none;font-weight:700;border:0;cursor:pointer;font-size:16px}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+h1{font-size:32px;font-weight:900;margin:36px 0 8px}
+.sub{color:#b8b8d0;margin-bottom:20px}
+.guide{background:rgba(124,58,237,.14);border:1px solid rgba(167,139,250,.35);border-radius:14px;padding:16px 20px;margin-bottom:20px;font-size:15px}
+.guide b{color:#c4b5fd}
+.card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:24px;margin-bottom:16px}
+input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:#fff;font-size:16px;margin-bottom:12px}
+button{padding:13px 24px;border:0;border-radius:12px;font-weight:700;font-size:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#e50914,#ec4899)}
+button:disabled{opacity:.55;cursor:not-allowed}
+#result{display:none}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.stat{background:rgba(0,0,0,.3);border-radius:12px;padding:14px;text-align:center}
+.stat b{font-size:22px;display:block}
+.stat span{color:#b8b8d0;font-size:13px}
+.scorebar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 20px}
+.scorebar div{height:100%;background:linear-gradient(90deg,#22c55e,#06b6d4,#7c3aed,#ec4899)}
+pre{white-space:pre-wrap;font-family:inherit;font-size:15px;color:#dcdcf0}
+footer{text-align:center;color:#8b8ba8;font-size:14px;padding:28px 0}
+footer a{color:#b8b8d0}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<a class="brand" href="/"><span class="logo">⚡</span> AHSAM JARVIS</a>
+<div>{% if logged_in %}<a class="btn" href="/dashboard">Open Dashboard →</a>{% else %}<a class="btn ghost" href="/login">Login</a> <a class="btn" href="/signup">Signup - Free</a>{% endif %}</div>
+</div></header>
+<div class="wrap">
+<h1>📊 Free YouTube Channel Analyzer</h1>
+<p class="sub">Kisi bhi public channel ka score, top videos aur AI report — bina login, roz 3 free.</p>
+<div class="guide"><b>Kaise use karein?</b> 1. Channel ka naam ya @handle likhein &nbsp;2. Analyze dabayein &nbsp;3. Score aur report dekhein.<br><b>Note:</b> Save karne aur poora suite use karne ke liye free account banao — <a href="/signup">Signup - Free</a>.</div>
+<div class="card">
+<input id="ch" placeholder="Channel ka naam ya @handle likhein">
+<button id="btn" onclick="go()">Analyze Karo</button>
+</div>
+<div id="result" class="card"></div>
+<p style="text-align:center;color:#b8b8d0">Aur tools bhi free try karein: <a href="/tools/thumbnail">Thumbnail Studio</a> • <a href="/tools/titles">Viral Titles</a> • <a href="/">Home</a></p>
+</div>
+<footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a><br>© 2026 AHSAM JARVIS</footer>
+<script>
+async function go(){
+  var ch=document.getElementById('ch').value.trim();
+  var box=document.getElementById('result'), btn=document.getElementById('btn');
+  if(!ch){ box.style.display='block'; box.innerHTML='<b>Pehle channel ka naam likhein.</b>'; return; }
+  btn.disabled=true; btn.textContent='Analyzing…';
+  box.style.display='block'; box.innerHTML='Check ho raha hai…';
+  try{
+    var r=await fetch('/api/public/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:ch})});
+    var d=await r.json();
+    if(d.error){ box.innerHTML='<b>'+d.error+'</b>'; }
+    else{
+      var c=d.channel||{}, s=d.stats||{};
+      var top=(d.top_videos||[]).map(function(v){return '<li>'+v.title+' — <b>'+(v.views||0).toLocaleString()+'</b> views</li>';}).join('');
+      box.innerHTML='<h2 style="font-size:22px">'+(c.name||ch)+'</h2>'
+        +'<div class="statgrid">'
+        +'<div class="stat"><b>'+(c.subs||0).toLocaleString()+'</b><span>Subscribers</span></div>'
+        +'<div class="stat"><b>'+(c.views||0).toLocaleString()+'</b><span>Total Views</span></div>'
+        +'<div class="stat"><b>'+(c.videos||0).toLocaleString()+'</b><span>Videos</span></div>'
+        +'<div class="stat"><b>'+(s.avg_views_per_video||0).toLocaleString()+'</b><span>Avg Views / Video</span></div></div>'
+        +'<p><b>Growth Score: '+(d.score||0)+'/100</b></p><div class="scorebar"><div style="width:'+(d.score||0)+'%"></div></div>'
+        +'<p><b>✅ Strengths:</b><br>'+(d.strengths||[]).join('<br>')+'</p>'
+        +'<p style="margin-top:10px"><b>⚠️ Weaknesses:</b><br>'+(d.weaknesses||[]).join('<br>')+'</p>'
+        +'<p style="margin-top:10px"><b>🔥 Top Videos:</b></p><ul>'+top+'</ul>'
+        +'<pre style="margin-top:14px">'+(d.ai_report||'')+'</pre>'
+        +'<p style="margin-top:14px;color:#a78bfa">'+(d.free_note||'')+' <a href="/signup">Free account banao →</a></p>';
+    }
+  }catch(e){ box.innerHTML='<b>Server error — dobara try karein.</b>'; }
+  btn.disabled=false; btn.textContent='Analyze Karo';
+}
+</script>
+</body>
+</html>

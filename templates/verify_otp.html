@@ -1,72 +1,13 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify OTP - AHSAM JARVIS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-<style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-    body { display: flex; height: 100vh; background: #000; color: #fff; }
-    .left-panel { flex: 1; background: linear-gradient(135deg, #111116 0%, #1a1a24 100%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 60px; position: relative; border-right: 1px solid #27272a; }
-    .left-panel::before { content: ''; position: absolute; width: 400px; height: 400px; background: rgba(229, 9, 20, 0.2); border-radius: 50%; filter: blur(100px); top: -100px; left: -100px; }
-    .brand-logo { font-size: 40px; font-weight: 800; margin-bottom: 20px; z-index: 1; }
-    .brand-text { font-size: 48px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; z-index: 1; }
-    .brand-subtext { font-size: 18px; color: #a1a1aa; max-width: 400px; z-index: 1; }
-    .right-panel { flex: 1; display: flex; justify-content: center; align-items: center; background: #08080a; padding: 40px; overflow-y: auto; }
-    .auth-box { width: 100%; max-width: 400px; padding: 20px 0; }
-    .auth-title { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
-    .auth-subtitle { font-size: 15px; color: #a1a1aa; margin-bottom: 25px; }
-    .divider { display: flex; align-items: center; text-align: center; color: #52525b; margin-bottom: 20px; font-size: 13px; }
-    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #27272a; }
-    .divider::before { margin-right: 10px; } .divider::after { margin-left: 10px; }
-    .form-group { margin-bottom: 15px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #e4e4e7; }
-    input { width: 100%; padding: 12px; background: #111116; border: 1px solid #27272a; border-radius: 8px; color: #fff; font-size: 15px; outline: none; transition: 0.2s; }
-    input:focus { border-color: #e50914; box-shadow: 0 0 0 2px rgba(229,9,20,0.2); }
-    .strength-meter { height: 4px; background: #27272a; border-radius: 2px; margin-top: 8px; display: flex; gap: 4px; }
-    .strength-segment { flex: 1; border-radius: 2px; transition: 0.3s; }
-    .strength-text { font-size: 11px; color: #a1a1aa; margin-top: 5px; text-align: right; }
-    .btn { width: 100%; padding: 12px; background: #e50914; border: none; border-radius: 8px; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.2s; margin-top: 10px;}
-    .btn:hover { background: #b80710; }
-    .link { text-align: center; display: block; margin-top: 20px; color: #a1a1aa; font-size: 14px; text-decoration: none; }
-    .link:hover { color: #fff; }
-    .alert { padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; text-align: center; }
-    .alert.error { background: rgba(229,9,20,0.1); color: #ff4d4d; border: 1px solid rgba(229,9,20,0.3); }
-    .alert.success { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-    @media (max-width: 768px) { body { flex-direction: column; overflow-y: auto; } .left-panel { display: none; } .right-panel { width: 100%; } }
-</style>
-
-</head>
-<body>
-    <div class="left-panel">
-        <div class="brand-logo">⚡ AHSAM JARVIS</div>
-        <div class="brand-text">Check your email.</div>
-        <div class="brand-subtext">We've sent a 6-digit verification code to your email address.</div>
-    </div>
-    <div class="right-panel">
-        <div class="auth-box">
-            <div class="auth-title">Verification Code</div>
-            <div class="auth-subtitle">Enter the 6-digit code sent to your email.</div>
-            
-            {% with messages = get_flashed_messages(with_categories=true) %}
-              {% if messages %}
-                {% for category, message in messages %}
-                  <div class="alert {{ category }}">{{ message }}</div>
-                {% endfor %}
-              {% endif %}
-            {% endwith %}
-            
-            <form method="POST">
-                <div class="form-group">
-                    <input type="text" name="otp" placeholder="123456" required maxlength="6" style="text-align: center; font-size: 24px; letter-spacing: 10px;">
-                </div>
-                <button type="submit" class="btn">Verify Account</button>
-            </form>
-            <a href="/signup" class="link">Didn't receive code? Try again</a>
-        </div>
-    </div>
-</body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify OTP - AHSAM JARVIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}body{display:flex;min-height:100vh;background:#000;color:#fff}.left-panel{flex:1;background:linear-gradient(135deg,#111116,#1a1a24);display:flex;flex-direction:column;justify-content:center;padding:60px}.right-panel{flex:1;display:flex;justify-content:center;align-items:center;background:#08080a;padding:40px}.auth-box{width:100%;max-width:400px}.auth-title{font-size:28px;font-weight:700;margin-bottom:10px}.auth-subtitle{font-size:15px;color:#a1a1aa;margin-bottom:25px}input{width:100%;padding:14px;background:#111116;border:1px solid #27272a;border-radius:8px;color:#fff;font-size:24px;text-align:center;letter-spacing:10px;outline:none}input:focus{border-color:#e50914}.btn{width:100%;padding:13px;background:#e50914;border:none;border-radius:8px;color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:16px}.alert{padding:12px;border-radius:8px;margin-bottom:18px;font-size:14px;text-align:center}.alert.error{background:rgba(229,9,20,.1);color:#ff6b6b;border:1px solid rgba(229,9,20,.3)}.alert.success{background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.3)}.link{text-align:center;display:block;margin-top:18px;color:#a1a1aa;font-size:14px;text-decoration:none}@media(max-width:768px){.left-panel{display:none}}</style>
+</head><body>
+<div class="left-panel"><div style="font-size:36px;font-weight:800;margin-bottom:20px">⚡ AHSAM JARVIS</div><div style="font-size:44px;font-weight:800;line-height:1.1">Check your email.</div><p style="color:#a1a1aa;margin-top:16px;font-size:17px">We sent a 6-digit code. It expires in 10 minutes.</p></div>
+<div class="right-panel"><div class="auth-box">
+<div class="auth-title">Verification Code</div><div class="auth-subtitle">Enter the 6-digit code sent to your email.</div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+<form method="POST"><input type="text" name="otp" placeholder="123456" required maxlength="6"><button class="btn" type="submit">Verify Account</button></form>
+<a href="/signup" class="link">Didn't receive code? Try again</a>
+</div></div></body></html>

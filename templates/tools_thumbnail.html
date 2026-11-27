@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Thumbnail Prompt Generator — AHSAM JARVIS</title>
+<meta name="description" content="Free AI thumbnail prompt generator: title se 4 ready thumbnail prompts — Midjourney, Leonardo, DALL-E, Ideogram ke liye. Bina login, roz 3 free.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ahsam-jarvis.onrender.com/tools/thumbnail">
+<meta property="og:title" content="Free Thumbnail Prompt Generator — AHSAM JARVIS">
+<meta property="og:description" content="Title likho, 4 ready thumbnail prompts lo — overlay text aur colors ke saath.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+body{color:#f4f4f8;line-height:1.6;background:linear-gradient(135deg,#0a0a1a 0%,#12122e 45%,#1a0f2e 100%);background-attachment:fixed;min-height:100vh}
+a{color:#a78bfa}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 60px}
+header{position:sticky;top:0;z-index:10;background:rgba(14,14,34,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.09)}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;max-width:1080px;margin:0 auto}
+.brand{font-size:20px;font-weight:900;display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.logo{width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:11px;background:linear-gradient(135deg,#e50914,#ec4899 55%,#7c3aed)}
+.btn{display:inline-block;background:linear-gradient(135deg,#e50914,#ec4899);color:#fff;padding:11px 22px;border-radius:12px;text-decoration:none;font-weight:700;border:0;cursor:pointer;font-size:16px}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+h1{font-size:32px;font-weight:900;margin:36px 0 8px}
+.sub{color:#b8b8d0;margin-bottom:20px}
+.guide{background:rgba(124,58,237,.14);border:1px solid rgba(167,139,250,.35);border-radius:14px;padding:16px 20px;margin-bottom:20px;font-size:15px}
+.guide b{color:#c4b5fd}
+.card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:24px;margin-bottom:16px}
+input,textarea{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:#fff;font-size:16px;margin-bottom:12px}
+button{padding:13px 24px;border:0;border-radius:12px;font-weight:700;font-size:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#e50914,#ec4899)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.copy{padding:8px 16px;font-size:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);margin-top:10px}
+.var{border-top:3px solid #7c3aed}
+.var h3{font-size:18px;margin-bottom:6px}
+.var p{font-size:15px;color:#dcdcf0;white-space:pre-wrap}
+.chip{display:inline-block;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:4px 12px;font-size:13px;margin:4px 4px 0 0}
+#result{display:none}
+footer{text-align:center;color:#8b8ba8;font-size:14px;padding:28px 0}
+footer a{color:#b8b8d0}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<a class="brand" href="/"><span class="logo">⚡</span> AHSAM JARVIS</a>
+<div>{% if logged_in %}<a class="btn" href="/dashboard">Open Dashboard →</a>{% else %}<a class="btn ghost" href="/login">Login</a> <a class="btn" href="/signup">Signup - Free</a>{% endif %}</div>
+</div></header>
+<div class="wrap">
+<h1>🖼️ Free Thumbnail Prompt Generator</h1>
+<p class="sub">Title likho, 4 ready thumbnail prompts lo — Midjourney, Leonardo, DALL-E ya Ideogram ko dekar thumbnail banao. Bina login, roz 3 free.</p>
+<div class="guide"><b>Kaise use karein?</b> 1. Video ka title likhein &nbsp;2. Generate dabayein &nbsp;3. Kisi bhi prompt par Copy dabayein aur AI image tool mein paste karein.<br><b>Note:</b> Save karne ke liye free account banao — <a href="/signup">Signup - Free</a>.</div>
+<div class="card">
+<input id="title" placeholder="Video ka title likhein">
+<textarea id="topic" rows="3" placeholder="Script ya topic (optional) — thoda detail likhein to prompt behtar banta hai"></textarea>
+<button id="btn" onclick="go()">Generate Thumbnails</button>
+</div>
+<div id="result"></div>
+<p style="text-align:center;color:#b8b8d0">Aur tools bhi free try karein: <a href="/tools/analyzer">Channel Analyzer</a> • <a href="/tools/titles">Viral Titles</a> • <a href="/">Home</a></p>
+</div>
+<footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a><br>© 2026 AHSAM JARVIS</footer>
+<script>
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+async function go(){
+  var title=document.getElementById('title').value.trim();
+  var topic=document.getElementById('topic').value.trim();
+  var box=document.getElementById('result'), btn=document.getElementById('btn');
+  if(!title && !topic){ box.style.display='block'; box.innerHTML='<div class="card"><b>Title ya topic likhein.</b></div>'; return; }
+  btn.disabled=true; btn.textContent='Generating…';
+  box.style.display='block'; box.innerHTML='<div class="card">Thumbnail prompts ban rahe hain…</div>';
+  try{
+    var r=await fetch('/api/public/thumbnail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,script:topic})});
+    var d=await r.json();
+    if(d.error){ box.innerHTML='<div class="card"><b>'+esc(d.error)+'</b></div>'; }
+    else{
+      var html='';
+      (d.variations||[]).forEach(function(v,i){
+        html+='<div class="card var"><h3>'+esc(v.name||('Variation '+(i+1)))+'</h3>'
+          +'<p><b>Thumbnail text:</b> '+esc(v.thumbnail_text||'')+'</p>'
+          +'<p><b>Prompt:</b><br>'+esc(v.prompt||'')+'</p>'
+          +'<p><b>Colors:</b> '+((v.colors||[]).map(function(c){return '<span class="chip">'+esc(c)+'</span>';}).join(''))+'</p>'
+          +'<p><b>Negative prompt:</b> '+esc(v.negative_prompt||'')+'</p>'
+          +'<button class="copy" onclick="navigator.clipboard.writeText(this.getAttribute(\'data-p\'));this.textContent=\'Copied ✓\'" data-p="'+esc(v.prompt||'').replace(/"/g,'&quot;')+'">Copy Prompt</button></div>';
+      });
+      if(d.copy_prompt){ html+='<div class="card"><h3>⭐ Best short prompt (copy-paste)</h3><p>'+esc(d.copy_prompt)+'</p><button class="copy" onclick="navigator.clipboard.writeText(this.getAttribute(\'data-p\'));this.textContent=\'Copied ✓\'" data-p="'+esc(d.copy_prompt).replace(/"/g,'&quot;')+'">Copy Prompt</button></div>'; }
+      html+='<p style="text-align:center;color:#a78bfa">Prompts save karne ke liye <a href="/signup">free account banao →</a></p>';
+      box.innerHTML=html;
+    }
+  }catch(e){ box.innerHTML='<div class="card"><b>Server error — dobara try karein.</b></div>'; }
+  btn.disabled=false; btn.textContent='Generate Thumbnails';
+}
+</script>
+</body>
+</html>

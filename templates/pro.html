@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro — AHSAM JARVIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Inter',sans-serif;margin:0;padding:0}
+body{background:linear-gradient(135deg,#0a0a1a,#12122e 55%,#1a0f2e);color:#fff;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
+.brand{font-size:22px;font-weight:800}.brand span{color:#e50914}
+header a{color:#b8b8d0;text-decoration:none;font-weight:600}
+h1{font-size:34px;font-weight:800;margin-bottom:8px}
+.sub{color:#b8b8d0;font-size:16px;line-height:1.6;margin-bottom:28px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px}
+.card.pro{border:2px solid #e50914;box-shadow:0 0 30px rgba(229,9,20,.25)}
+.card h2{font-size:22px;margin-bottom:6px}
+.price{font-size:30px;font-weight:800;margin:10px 0}
+.price small{font-size:15px;color:#b8b8d0;font-weight:600}
+.card ul{list-style:none;line-height:2;color:#d4d4e0}
+.card ul li:before{content:"✓ ";color:#22c55e;font-weight:700}
+.btn{display:inline-block;background:linear-gradient(90deg,#e50914,#ec4899);color:#fff;border:none;padding:14px 26px;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;margin-top:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.badge{display:inline-block;background:#f59e0b;color:#111;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;margin-top:10px}
+.note{color:#b8b8d0;font-size:14px;line-height:1.7;margin-top:14px}
+input,select{width:100%;padding:13px;background:#18181b;border:1px solid #3f3f46;border-radius:8px;color:#fff;font-size:15px;margin:8px 0;outline:none}
+input:focus,select:focus{border-color:#e50914}
+#msg{margin-top:14px;font-weight:600;display:none}
+footer{margin-top:36px;text-align:center;color:#8b8ba8;font-size:14px}
+footer a{color:#b8b8d0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">⚡ AHSAM <span>JARVIS</span></div><a href="/">← Home</a></header>
+<h1>Pro lo — unlimited use karo</h1>
+<p class="sub">Free mein roz 3 analyze aur 5 ideas milte hain. Pro mein sab kuch unlimited hai — analyzer, ideas, script, SEO, thumbnails, planner aur AI Chat coach.</p>
+
+{% if is_pro %}
+<div class="card pro"><h2>🎉 Aap pehle se Pro hain!</h2><p class="sub">Aapka Pro plan active hai — sab kuch unlimited hai. Enjoy karein!</p><a class="btn" href="/dashboard">Dashboard kholein →</a></div>
+{% else %}
+<div class="cards">
+<div class="card"><h2>Free</h2><div class="price">Rs. 0<small> / hamesha</small></div>
+<ul><li>Roz 3 channel analyze</li><li>Roz 5 viral ideas</li><li>Roz 3 script / SEO / thumbnail</li><li>My Library — apna data save</li></ul>
+<a class="btn btn-ghost" href="/signup">Free Account Banao</a></div>
+<div class="card pro"><h2>Pro</h2><div class="price">Rs. 499<small> / month</small></div>
+<ul><li>Sab kuch unlimited</li><li>7-day planner + AI Chat coach</li><li>Thumbnail Studio (4 styles)</li><li>Editor Plan download</li><li>Priority support</li></ul>
+{% if stripe_configured %}
+<button class="btn" id="stripeBtn" onclick="startCheckout()">Card se Pay Karein — Stripe</button>
+{% else %}
+<button class="btn" disabled>Card se Pay Karein — Stripe</button>
+<span class="badge">Payment setup ke baad active hoga</span>
+{% endif %}
+</div>
+</div>
+
+<div class="card">
+<h2>📱 JazzCash / Easypaisa se pay karein (manual)</h2>
+<p class="note">Rs. 499 apne JazzCash ya Easypaisa se bhejein, phir neeche apna transaction ID likh kar request bhejein. Admin 24 ghante mein payment check karke Pro activate kar dega.</p>
+{% if logged_in %}
+<select id="payMethod"><option value="">Method chunein</option><option>JazzCash</option><option>Easypaisa</option></select>
+<input type="text" id="txnId" placeholder="Transaction ID likhein (jaise 1234567890)">
+<button class="btn" id="manualBtn" onclick="sendManual()">Request Bhejein</button>
+{% else %}
+<p class="note">Manual request ke liye pehle <a href="/login" style="color:#ff4d4d">login</a> karein ya <a href="/signup" style="color:#ff4d4d">free account</a> banayein.</p>
+{% endif %}
+<div id="msg"></div>
+</div>
+{% endif %}
+
+<p class="note">Payment Stripe ke secure page par hoti hai — aapke card ki details hamare server par kabhi save nahi hoti. Refund policy padhne ke liye <a href="/refund" style="color:#ff4d4d">Refund Policy</a> dekhein.</p>
+<footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a> • <a href="/refund">Refund Policy</a><br>© 2026 AHSAM JARVIS</footer>
+</div>
+<script>
+function showMsg(t, ok){
+  var m = document.getElementById('msg'); if(!m) return;
+  m.style.display = 'block'; m.style.color = ok ? '#22c55e' : '#f87171'; m.textContent = t;
+}
+async function startCheckout(){
+  var b = document.getElementById('stripeBtn'); b.disabled = true; b.textContent = 'Redirect ho raha hai...';
+  try{
+    var r = await fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    var d = await r.json();
+    if(d.error){ showMsg(d.error, false); b.disabled = false; b.textContent = 'Card se Pay Karein — Stripe'; }
+    else if(d.url){ window.location.href = d.url; }
+  }catch(e){ showMsg('Payment shuru nahi ho saka, dobara try karein.', false); b.disabled = false; b.textContent = 'Card se Pay Karein — Stripe'; }
+}
+async function sendManual(){
+  var method = document.getElementById('payMethod').value;
+  var txn = document.getElementById('txnId').value.trim();
+  if(!method){ showMsg('Pehle JazzCash ya Easypaisa chunein.', false); return; }
+  if(!txn){ showMsg('Transaction ID likhein.', false); return; }
+  var b = document.getElementById('manualBtn'); b.disabled = true; b.textContent = 'Bhej rahe hain...';
+  try{
+    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({method: method, txn_id: txn})});
+    var d = await r.json();
+    if(d.error){ showMsg(d.error, false); }
+    else { showMsg(d.message || 'Request mil gayi hai.', true); }
+  }catch(e){ showMsg('Request nahi bheji ja saki, dobara try karein.', false); }
+  b.disabled = false; b.textContent = 'Request Bhejein';
+}
+</script>
+</body>
+</html>
