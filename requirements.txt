@@ -1,0 +1,8 @@
+flask
+gtts
+google-api-python-client
+google-genai
+pytrends
+requests
+python-dotenv
+gunicorn
