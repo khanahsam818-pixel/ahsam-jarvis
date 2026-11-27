@@ -1,0 +1,7 @@
+# Render / non-PythonAnywhere deploys ke liye extra deps (v6.3).
+# PythonAnywhere par sirf requirements.txt chahiye (gunicorn/psycopg2/stripe
+# wahan use nahi hote - WSGI file app chalati hai, DB SQLite hai).
+-r requirements.txt
+gunicorn==27.0.1
+psycopg2-binary==2.9.13
+stripe==17.1.0

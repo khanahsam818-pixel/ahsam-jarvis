@@ -1,41 +1,43 @@
 """
-AHSAM JARVIS PRO v6.1 - Paid-Launch Ready Creator Suite
-Flask + SQLite (local) / PostgreSQL (Render production)
+AHSAM JARVIS PRO v6.3 - Security-Hardened Creator Suite
+Flask + SQLite (PythonAnywhere live) / PostgreSQL (optional, DATABASE_URL)
 
-v6.1 changes (Easypaisa-only manual Pro): number site par nahi dikhaya jata —
-request WhatsApp par aati hai, admin wahan Easypaisa number bhejta hai,
-phir user Transaction ID bhejta hai (status 'pending'). Koi admin email nahi.
-JazzCash hata diya gaya hai; Stripe skeleton jaisa tha waisa hi hai.
+Live: https://Ahsamkhan.pythonanywhere.com (PythonAnywhere free, SQLite).
+Deploy: zip upload -> Files tab -> unzip -> Web tab Disable + Enable.
+Monthly: "Run until 1 month from today" click karna lazmi hai (free tier).
 
-v6 adds (paid-launch blockers fixed):
-1. PAYMENT: Stripe Checkout skeleton (optional keys) + Easypaisa-only
-   manual Pro requests (number site par nahi dikhaya jata).
-2. DATABASE: DATABASE_URL par PostgreSQL (Render), warna SQLite (local).
-   Sab queries ek DB wrapper se jati hain ("?" -> "%s" auto-convert).
-3. EMAIL OTP production-safe: TEST MODE OTP sirf localhost/debug par dikhta
-   hai; production mein SMTP set nahi to account nahi banta, error dikhta hai.
-4. SECURITY: /api/health mein secret_key_set flag, login/signup par
-   in-memory rate limit (10 attempts / IP / 5 min).
-5. LEGAL: /refund policy page, privacy mein Stripe + per-user data note.
+v6.3 changes (full professional audit fixes - C1-C3, H1-H12, M1-M30, L1-L9):
+1. SECURITY: Stripe webhook unsigned kabhi process nahi hota (503 agar secret
+   nahi hai); plaintext password/OTP session cookie mein kabhi nahi - OTP +
+   password hash server-side pending_signups table mein; SECRET_KEY missing ya
+   default ho to app boot nahi hoti; CSRF token har form + state-changing API
+   par; Secure cookie + security headers; reset OTP ki expiry check hoti hai.
+2. LIMITS: free limit (roz 10) har logged-in AI tool par; trending niches ka
+   3-ghante server cache + rate limit; Gemini models list ka 1-ghante cache.
+3. RELIABILITY: SQLite WAL + 30s timeout; voiceover MP3s random naam + 1 ghante
+   purani files auto-delete; Procfile gunicorn threads/timeout; koi str(e)
+   client ko nahi jata; DB connections try/finally se band hote hain.
+4. CORRECTNESS: /terms asal Terms page; privacy/refund/landing/pro ki wording
+   reality se match (sirf Easypaisa, WhatsApp contact, free limit roz 10);
+   est. monthly views asal upload frequency se; Save-to-Library har tool par.
 
 Security (same as v1-v5 clean version):
 1. Koi API key / secret / payment credential code mein hardcoded NAHI hai -
-   sab .env / Render Env Vars se aata hai.
+   sab .env se aata hai.
 2. CAPTCHA jawab session mein, hidden input mein nahi.
 3. Password werkzeug salted hash, SHA256 nahi.
 4. OTP expiry 10 min + max 3 attempts.
-5. Soft IP limit (Render proxy aware), localhost bypass.
+5. IP limit PythonAnywhere-aware (X-Real-IP, kabhi spoofable XFF first entry nahi).
 6. Google Login nahi hai. Real email OTP via SMTP.
-7. Gemini model kabhi hardcode nahi - gemini_generate() har baar available
-   flash models auto-detect karta hai (gemini-3.5-flash-lite / gemini-3-flash pehle).
+7. Gemini model kabhi hardcode nahi - gemini_generate() available flash models
+   auto-detect karta hai (gemini-3.5-flash-lite / gemini-3-flash pehle).
 """
 import os
 import re
-import io
 import time
 import json
 import sqlite3
-import random
+import secrets
 import smtplib
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
@@ -76,9 +78,38 @@ except Exception:
     pass
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "change-this-in-production-please")
+# v6.3 (C3): SECRET_KEY lazmi hai. Missing ya default ho to app boot nahi hoti -
+# default secret public hai (repo mein tha), is liye fallback kabhi nahi.
+_SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not _SECRET_KEY or _SECRET_KEY == "change-this-in-production-please":
+    raise RuntimeError(
+        "SECRET_KEY set nahi hai! .env mein lamba random SECRET_KEY daalein "
+        "(jaise: python -c \"import secrets; print(secrets.token_hex(32))\"), "
+        "phir app restart karein.")
+app.secret_key = _SECRET_KEY
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# v6.3 (H7): production mein cookie sirf HTTPS par jaye. Local test
+# (FLASK_DEBUG=1) par Secure off rehta hai taake http://127.0.0.1 par login test ho sake.
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("FLASK_DEBUG", "") != "1"
+# v6.3 (M1): session 7 din baad expire - stolen cookie hamesha kaam na kare.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+
+
+@app.before_request
+def _make_session_permanent():
+    session.permanent = True
+
+
+@app.after_request
+def _security_headers(resp):
+    """v6.3 (H7): security headers. CSP NAHI lagate - templates mein inline
+    scripts hain, CSP unhe tod dega. Baaki headers sab pages par safe hain."""
+    resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return resp
 
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -96,11 +127,6 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 STRIPE_CONFIGURED = bool(stripe is not None and STRIPE_SECRET_KEY and STRIPE_PRICE_ID)
 if stripe is not None and STRIPE_SECRET_KEY:
     stripe.api_key = STRIPE_SECRET_KEY
-
-DEFAULT_SECRET = "change-this-in-production-please"
-if app.secret_key == DEFAULT_SECRET:
-    print("WARNING: SECRET_KEY abhi default hai! Production mein Render Env Vars mein "
-          "lamba random SECRET_KEY zaroor set karein.")
 
 # ---------- Helpers ----------
 
@@ -125,7 +151,10 @@ class _Cursor:
 
 class _Conn:
     """sqlite3 ya psycopg2 connection ka ek jaisa wrapper.
-    .execute(sql, params) - "?" placeholders Postgres par "%s" ban jate hain."""
+    .execute(sql, params) - "?" placeholders Postgres par "%s" ban jate hain.
+    NOTE (v6.3, M27): ye naive string replacement hai - SQL string ke andar
+    literal "?" hota to Postgres path par kharab ho jata. Live site SQLite hai,
+    is liye dormant hai; Postgres wapas aaye to proper per-dialect binding use karein."""
     def __init__(self, raw):
         self._raw = raw
 
@@ -162,8 +191,14 @@ def get_db():
             raise RuntimeError("DATABASE_URL set hai lekin psycopg2 install nahi hai.")
         raw = psycopg2.connect(DATABASE_URL, sslmode="require")
         return _Conn(raw)
-    conn = sqlite3.connect(DB_PATH)
+    # v6.3 (H11): WAL mode + 30s lock timeout - do users ek saath likhein to
+    # "database is locked" 500 na aaye.
+    conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+    except Exception:
+        pass
     return _Conn(conn)
 
 
@@ -197,6 +232,12 @@ def init_db():
     conn.execute(f'''CREATE TABLE IF NOT EXISTS pro_requests
                  ({id_def}, email TEXT, method TEXT, txn_id TEXT,
                   status TEXT DEFAULT 'pending', created_at TEXT)''')
+    # v6.3 (C2): signup OTP + password hash server-side - session cookie mein
+    # plaintext password ya OTP kabhi nahi rehta.
+    conn.execute('''CREATE TABLE IF NOT EXISTS pending_signups
+                 (email TEXT PRIMARY KEY, name TEXT, password_hash TEXT,
+                  otp TEXT, expires TEXT, attempts INTEGER DEFAULT 0,
+                  ip_address TEXT, created_at TEXT)''')
     conn.commit()
     conn.close()
 
@@ -204,18 +245,8 @@ def init_db():
 try:
     init_db()
 except Exception as e:
-    # DB down ho to app boot ho jaye; error per-request dikhega, health par bhi.
-    print(f"WARNING: init_db failed ({e}). Database check karein.")
-
-
-def is_local_request():
-    """Local PC (127.0.0.1) ya FLASK_DEBUG=1 -> test mode allowed, warna production."""
-    try:
-        if request.remote_addr in ("127.0.0.1", "::1"):
-            return True
-    except Exception:
-        pass
-    return os.getenv("FLASK_DEBUG", "") == "1"
+    # v6.3 (L8): DB ke baghair app boot nahi hoti - fail fast, silent 500s nahi.
+    raise RuntimeError(f"init_db failed ({e}). Database check karein.")
 
 
 # ---------- Rate limit (in-memory, login/signup) ----------
@@ -225,6 +256,12 @@ _rate_attempts = {}
 def rate_limited(ip, key, limit=10, window=300):
     """10 attempts / IP / 5 min. True = block karo."""
     now = time.time()
+    # v6.3 (M26): dict hamesha na barhe - 2000 keys se zyada hon to purani
+    # (expire ho chuki) entries saaf karo.
+    if len(_rate_attempts) > 2000:
+        for old_k in [kk for kk, vv in list(_rate_attempts.items())
+                      if not any(now - t < 3600 for t in vv)]:
+            _rate_attempts.pop(old_k, None)
     k = (ip or "unknown", key)
     lst = [t for t in _rate_attempts.get(k, []) if now - t < window]
     if len(lst) >= limit:
@@ -241,19 +278,26 @@ def strong_password(pwd):
     return len(pwd or "") >= 8 and re.search(r"[A-Z]", pwd) and re.search(r"[0-9]", pwd)
 
 def get_client_ip():
-    forwarded = request.headers.get("X-Forwarded-For", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Client IP - PythonAnywhere par remote_addr load-balancer ki internal IP
+    hoti hai (sab users ke liye ek jaisi), is liye per-IP limit ke liye bekaar
+    hai. X-Forwarded-For ki PEHLI entry client khud bhej sakta hai (spoofable),
+    is liye woh bhi nahi. PythonAnywhere ka load-balancer khud X-Real-IP header
+    set karta hai - yehi ek trustworthy value hai. Local/dev par header nahi
+    hota, wahan remote_addr use hota hai."""
+    real_ip = (request.headers.get("X-Real-IP") or "").strip()
+    if real_ip:
+        return real_ip
     return request.remote_addr or "unknown"
 
 def send_otp_email(to_email, otp):
     host = os.getenv("SMTP_HOST", "")
     user = os.getenv("SMTP_USER", "")
     pwd = os.getenv("SMTP_PASS", "")
-    port = int(os.getenv("SMTP_PORT", "587") or 587)
     if not host or not user or not pwd:
         return False
     try:
+        # v6.3 (M17): port parse try ke andar - ghalat env var par 500 nahi, False mile.
+        port = int(os.getenv("SMTP_PORT", "587") or 587)
         msg = MIMEText(f"Assalam-o-Alaikum,\n\nAapka AHSAM JARVIS verification code hai: {otp}\n\nYe code 10 minute ke liye valid hai. Kisi se share na karein.\n\n- Team AHSAM JARVIS")
         msg["Subject"] = "AHSAM JARVIS - Verification Code"
         msg["From"] = user
@@ -268,7 +312,8 @@ def send_otp_email(to_email, otp):
         return False
 
 def make_otp():
-    return str(random.randint(100000, 999999))
+    # v6.3 (H9): OTP ke liye cryptographically secure random - random module nahi.
+    return str(secrets.randbelow(900000) + 100000)
 
 def gemini_client():
     if not GEMINI_API_KEY or genai_lib is None:
@@ -278,8 +323,15 @@ def gemini_client():
 def gemini_models_to_try(client):
     """Available flash models auto-detect karo; naye models pehle, purane fallback."""
     preferred = ["gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash", "gemini-2.0-flash"]
+    # v6.3 (M7): models.list() har request par nahi - 1 ghante ka cache.
     try:
-        available = [m.name.replace("models/", "") for m in client.models.list()]
+        now = time.time()
+        if _MODELS_CACHE["models"] is not None and now - _MODELS_CACHE["at"] < _MODELS_TTL:
+            available = _MODELS_CACHE["models"]
+        else:
+            available = [m.name.replace("models/", "") for m in client.models.list()]
+            _MODELS_CACHE["models"] = available
+            _MODELS_CACHE["at"] = now
         flash_models = [m for m in available if "flash" in m.lower()]
         if flash_models:
             ordered = [m for m in preferred if m in flash_models]
@@ -409,7 +461,9 @@ def fetch_top_videos(yt, cid, max_results=5):
                 views_map[v["id"]] = int(v.get("statistics", {}).get("viewCount", 0) or 0)
         out = []
         for it in items:
-            vid = it["id"]["videoId"]
+            vid = (it.get("id") or {}).get("videoId")
+            if not vid:
+                continue
             pub = (it["snippet"].get("publishedAt", "") or "")[:10]
             weekday = ""
             try:
@@ -480,6 +534,55 @@ def ai_key_error():
         return jsonify({"error": "AI key set nahi hai. .env mein GEMINI_API_KEY daalein, phir dobara try karein."})
     return None
 
+# ---------- v6.3 security helpers (CSRF + server-side caches) ----------
+
+def _csrf_token():
+    """Per-session CSRF token (form hidden field ya X-CSRF-Token header ke liye)."""
+    tok = session.get("csrf_token")
+    if not tok:
+        tok = secrets.token_hex(16)
+        session["csrf_token"] = tok
+    return tok
+
+def _csrf_ok():
+    """Form POST: hidden field 'csrf_token'. JSON POST: header 'X-CSRF-Token'."""
+    tok = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token") or ""
+    saved = session.get("csrf_token") or ""
+    return bool(tok) and bool(saved) and secrets.compare_digest(tok, saved)
+
+def csrf_form_error():
+    flash("Session expire ho gaya hai, dobara try karein.", "error")
+
+def csrf_api_error():
+    return jsonify({"error": "Session expire ho gaya hai, page refresh karke dobara try karein."}), 403
+
+# Trending niches cache (H3): Gemini har request par nahi, har 3 ghante mein ek dafa.
+_TRENDING_CACHE = {"at": 0.0, "niches": None}
+_TRENDING_TTL = 3 * 3600
+
+def get_trending_niches():
+    now = time.time()
+    if _TRENDING_CACHE["niches"] is not None and now - _TRENDING_CACHE["at"] < _TRENDING_TTL:
+        return _TRENDING_CACHE["niches"]
+    niches = gemini_generate(
+        "Pakistan / duniya mein YouTube par is waqt top 5 trending niches batao. "
+        "Har niche ke liye: niche ka naam, kyun trending hai (1 line), aur 1 video idea. "
+        "Roman Urdu mein. JSON array do: [{\"niche\": \"...\", \"why\": \"...\", \"idea\": \"...\"}]",
+        json_mode=True)
+    if isinstance(niches, list) and niches:
+        _TRENDING_CACHE["niches"] = niches
+        _TRENDING_CACHE["at"] = now
+        return niches
+    return None
+
+# Gemini models cache (M7): models.list() har request par nahi, har 1 ghante mein.
+_MODELS_CACHE = {"at": 0.0, "models": None}
+_MODELS_TTL = 3600
+
+def _cap_text(value, limit):
+    """Free-text input ki lambai cap karo (M8) - bada prompt quota/latency na khaye."""
+    return (value or "").strip()[:limit]
+
 # ---------- Freemium limits (v5/v6) ----------
 # Public tools: bina login, roz 3 free per tool (session counter, date-wise reset).
 # Logged-in free users: analyzer roz 10, ideas roz 10. Pro (users.is_pro=1) unlimited.
@@ -506,13 +609,16 @@ def is_pro_user():
     email = session.get("email")
     if not email:
         return False
+    conn = None
     try:
         conn = get_db()
         row = conn.execute("SELECT is_pro FROM users WHERE email=?", (email,)).fetchone()
-        conn.close()
         return bool(row and row["is_pro"])
     except Exception:
         return False
+    finally:
+        if conn is not None:
+            conn.close()
 
 def free_limit_ok(kind, limit):
     """Logged-in free users ke liye roz ki limit. Pro ke liye unlimited."""
@@ -556,7 +662,8 @@ def sitemap():
     base = request.url_root.rstrip("/")
     pages = ["", "/tools/analyzer", "/tools/thumbnail", "/tools/titles",
              "/pro", "/login", "/signup", "/privacy", "/terms", "/refund"]
-    urls = "".join(f"<url><loc>{base}{p or '/'}</loc><changefreq>weekly</changefreq></url>" for p in pages)
+    today = datetime.now().strftime("%Y-%m-%d")
+    urls = "".join(f"<url><loc>{base}{p or '/'}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq></url>" for p in pages)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(xml, mimetype="application/xml")
 
@@ -567,13 +674,15 @@ def robots():
 
 @app.route("/api/public-trending", methods=["GET"])
 def public_trending():
-    """Bina login ke demo: sirf trending niches (fallback list, koi key / quota nahi lagti)."""
-    niches = gemini_generate(
-        "Pakistan / duniya mein YouTube par is waqt top 5 trending niches batao. "
-        "Har niche ke liye: niche ka naam, kyun trending hai (1 line), aur 1 video idea. "
-        "Roman Urdu mein. JSON array do: [{\"niche\": \"...\", \"why\": \"...\", \"idea\": \"...\"}]",
-        json_mode=True)
-    if not isinstance(niches, list):
+    """Bina login ke demo: trending niches - 3 ghante ka server cache + rate limit,
+    taake har page load par Gemini call na ho (H3)."""
+    if rate_limited(get_client_ip(), "public_trending", limit=30, window=3600):
+        cached = _TRENDING_CACHE.get("niches")
+        if cached:
+            return jsonify({"niches": cached})
+        return jsonify({"error": "Bohat zyada requests - thodi der baad dobara try karein."}), 429
+    niches = get_trending_niches()
+    if not isinstance(niches, list) or not niches:
         niches = [
             {"niche": "AI Tools", "why": "Har creator AI se kaam tez kar raha hai.", "idea": "5 Free AI Tools Jo Aapka Kaam Aadha Kar Dein"},
             {"niche": "GTA 6 / Gaming", "why": "GTA 6 ki hype abhi bhi top par hai.", "idea": "GTA 6 Pakistan Mein Kaisa Hoga?"},
@@ -591,14 +700,15 @@ def public_trending():
 def api_public_analyze():
     """Public channel analyzer: stats + score + top videos + AI report (chhota version).
     Logged-in wale api_analyze jaisi hi logic, lekin login nahi chahiye."""
-    ok, lim = public_limit_ok("analyze", 3)
-    if not ok:
-        return lim
     try:
         data = request.get_json(silent=True) or {}
-        channel_name = (data.get("channel") or "").strip()
+        channel_name = _cap_text(data.get("channel"), 200)
         if not channel_name:
             return jsonify({"error": "Pehle channel ka naam likhein"})
+        # v6.3 (M3): input validate pehle, phir limit count karo.
+        ok, lim = public_limit_ok("analyze", 3)
+        if not ok:
+            return lim
         if not YOUTUBE_API_KEY or yt_build is None:
             return jsonify({"error": "Analyzer abhi available nahi hai - thodi der mein dobara try karein."})
         yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
@@ -639,15 +749,16 @@ def api_public_analyze():
 @app.route("/api/public/thumbnail", methods=["POST"])
 def api_public_thumbnail():
     """Public thumbnail prompt generator: title -> 4 variations (bina login, roz 3 free)."""
-    ok, lim = public_limit_ok("thumbnail", 3)
-    if not ok:
-        return lim
     try:
         data = request.get_json(silent=True) or {}
-        title = (data.get("title") or "").strip()
-        topic = (data.get("script") or data.get("topic") or "").strip()
+        title = _cap_text(data.get("title"), 200)
+        topic = _cap_text(data.get("script") or data.get("topic"), 2000)
         if not title and not topic:
             return jsonify({"error": "Title ya topic likhein"})
+        # v6.3 (M3): input validate pehle, phir limit count karo.
+        ok, lim = public_limit_ok("thumbnail", 3)
+        if not ok:
+            return lim
         subject = title or topic[:120]
         context = f"Title: {title}\nScript/Topic: {topic[:1500]}" if topic else f"Title: {title}"
         result = _gemini_or_fallback(
@@ -677,14 +788,15 @@ def api_public_thumbnail():
 @app.route("/api/public/titles", methods=["POST"])
 def api_public_titles():
     """Public viral title generator: topic -> 10 titles + CTR score (bina login, roz 3 free)."""
-    ok, lim = public_limit_ok("titles", 3)
-    if not ok:
-        return lim
     try:
         data = request.get_json(silent=True) or {}
-        topic = (data.get("topic") or "").strip()
+        topic = _cap_text(data.get("topic"), 500)
         if not topic:
             return jsonify({"error": "Topic likhein"})
+        # v6.3 (M3): input validate pehle, phir limit count karo.
+        ok, lim = public_limit_ok("titles", 3)
+        if not ok:
+            return lim
         if not GEMINI_API_KEY:
             return jsonify({"error": "AI abhi available nahi hai - thodi der mein dobara try karein."})
         result = _gemini_or_fallback(
@@ -710,7 +822,7 @@ def api_public_titles():
 def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
-    return render_template("dashboard.html", username=session["user"])
+    return render_template("dashboard.html", username=session["user"], csrf_token=_csrf_token())
 
 @app.route("/privacy")
 def privacy():
@@ -718,7 +830,7 @@ def privacy():
 
 @app.route("/terms")
 def terms():
-    return render_template("privacy.html")
+    return render_template("terms.html")
 
 @app.route("/refund")
 def refund():
@@ -737,6 +849,7 @@ def pro_page():
         logged_in=("user" in session),
         is_pro=is_pro_user() if "user" in session else False,
         stripe_configured=STRIPE_CONFIGURED,
+        csrf_token=_csrf_token(),
     )
 
 @app.route("/pro/success")
@@ -749,6 +862,8 @@ def api_create_checkout():
     err = require_login()
     if err:
         return err
+    if not _csrf_ok():
+        return csrf_api_error()
     if not STRIPE_CONFIGURED:
         return jsonify({"error": "Payment abhi setup nahi hua hai. Admin se rabta karein, ya Easypaisa se manual Pro request bhejein."})
     try:
@@ -769,30 +884,28 @@ def api_create_checkout():
 @app.route("/api/stripe-webhook", methods=["POST"])
 def api_stripe_webhook():
     """Stripe webhook: payment complete hote hi user ko Pro bana do.
-    Signature verify hoti hai agar STRIPE_WEBHOOK_SECRET set hai."""
+    v6.3 (C1): webhook secret set nahi hai to 503 - unsigned event kabhi
+    process nahi hota, warna koi bhi POST bhej kar free Pro le sakta tha."""
+    if stripe is None or not STRIPE_WEBHOOK_SECRET:
+        return jsonify({"error": "Stripe webhook configure nahi hai."}), 503
     payload = request.get_data(as_text=True)
-    event = None
-    if stripe is not None and STRIPE_WEBHOOK_SECRET:
-        sig = request.headers.get("Stripe-Signature", "")
-        try:
-            event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
-        except Exception as e:
-            print(f"stripe webhook signature error: {e}")
-            return jsonify({"error": "Invalid signature"}), 400
-    else:
-        try:
-            event = json.loads(payload or "{}")
-        except Exception:
-            return jsonify({"error": "Invalid payload"}), 400
+    sig = request.headers.get("Stripe-Signature", "")
+    try:
+        event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
+    except Exception as e:
+        print(f"stripe webhook signature error: {e}")
+        return jsonify({"error": "Invalid signature"}), 400
     try:
         if event.get("type") == "checkout.session.completed":
             obj = event.get("data", {}).get("object", {}) or {}
             email = (obj.get("customer_email") or obj.get("client_reference_id") or "").strip().lower()
             if email:
                 conn = get_db()
-                conn.execute("UPDATE users SET is_pro=1 WHERE email=?", (email,))
-                conn.commit()
-                conn.close()
+                try:
+                    conn.execute("UPDATE users SET is_pro=1 WHERE email=?", (email,))
+                    conn.commit()
+                finally:
+                    conn.close()
                 print(f"stripe: Pro activated for {email}")
     except Exception as e:
         print(f"stripe webhook handling error: {e}")
@@ -800,14 +913,18 @@ def api_stripe_webhook():
 
 @app.route("/api/pro/manual", methods=["POST"])
 def api_pro_manual():
-    """Easypaisa se manual Pro request (logged-in only). Number site par nahi
-    dikhaya jata — request WhatsApp par aati hai, admin wahan Easypaisa
-    number bhejta hai. Koi email is endpoint se nahi bheji jati.
+    """Easypaisa se manual Pro request (logged-in only).
     Step 1: bina txn_id request -> status 'awaiting_payment'.
-    Step 2: txn_id ke saath -> status 'pending'."""
+    Step 2: txn_id ke saath -> status 'pending' (admin approve karta hai)."""
     err = require_login()
     if err:
         return err
+    if not _csrf_ok():
+        return csrf_api_error()
+    if rate_limited(get_client_ip(), "pro_manual", limit=5, window=3600):
+        return jsonify({"error": "Bohat zyada requests - 1 ghante baad dobara try karein."}), 429
+    if is_pro_user():
+        return jsonify({"error": "Aap pehle se Pro hain!"})
     try:
         data = request.get_json(silent=True) or {}
         method = (data.get("method") or "").strip()
@@ -824,42 +941,88 @@ def api_pro_manual():
             status = "awaiting_payment"
             message = "Request mil gayi, payment details aap ko WhatsApp par bheji jayengi."
         conn = get_db()
-        conn.execute(
-            "INSERT INTO pro_requests (email, method, txn_id, status, created_at) VALUES (?, ?, ?, ?, ?)",
-            (email, method, txn_id, status, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-        conn.commit()
-        conn.close()
+        try:
+            # v6.3 (M4): ek user ki ek hi open request - duplicate spam nahi.
+            existing = conn.execute(
+                "SELECT id, status FROM pro_requests WHERE email=? AND status IN ('pending', 'awaiting_payment') ORDER BY id DESC",
+                (email,)).fetchone()
+            if existing:
+                if existing["status"] == "awaiting_payment" and status == "pending":
+                    conn.execute("UPDATE pro_requests SET txn_id=?, status='pending' WHERE id=?",
+                                 (txn_id, existing["id"]))
+                    conn.commit()
+                    return jsonify({"ok": True, "message": message, "status": status})
+                return jsonify({"error": "Aapki request pehle se maujood hai - admin jald check karega. WhatsApp par screenshot bhej dein."})
+            conn.execute(
+                "INSERT INTO pro_requests (email, method, txn_id, status, created_at) VALUES (?, ?, ?, ?, ?)",
+                (email, method, txn_id, status, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            conn.commit()
+        finally:
+            conn.close()
         return jsonify({"ok": True, "message": message, "status": status})
     except Exception as e:
         print(f"manual pro error: {e}")
         return jsonify({"error": "Request nahi bheji ja saki, dobara try karein."})
 
+def _login_page(fails):
+    """Login page render - 3 failed attempts ke baad CAPTCHA bhi dikhao (M10)."""
+    show = fails >= 3
+    n1 = n2 = None
+    if show:
+        n1, n2 = secrets.randbelow(9) + 1, secrets.randbelow(9) + 1
+        session["login_captcha_answer"] = n1 + n2
+    return render_template("login.html", csrf_token=_csrf_token(),
+                           show_captcha=show, n1=n1, n2=n2)
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    fails = session.get("login_fails", 0)
     if request.method == "POST":
+        if not _csrf_ok():
+            csrf_form_error()
+            return _login_page(fails)
         if rate_limited(get_client_ip(), "login"):
             flash("Bohat zyada koshishein ho gayi hain. 5 minute baad dobara try karein.", "error")
-            return render_template("login.html")
+            return _login_page(fails)
         email = request.form.get("email", "").strip().lower()
         pwd = request.form.get("password", "")
+        if fails >= 3:
+            captcha = (request.form.get("captcha") or "").strip()
+            correct = session.get("login_captcha_answer")
+            if correct is None or captcha != str(correct):
+                flash("Wrong CAPTCHA answer. Please try again.", "error")
+                return _login_page(fails)
         conn = get_db()
-        row = conn.execute("SELECT name, password FROM users WHERE email=?", (email,)).fetchone()
-        conn.close()
+        try:
+            row = conn.execute("SELECT name, password FROM users WHERE email=?", (email,)).fetchone()
+        finally:
+            conn.close()
         if row and check_password_hash(row["password"], pwd):
+            session.pop("login_fails", None)
+            session.pop("login_captcha_answer", None)
             session["user"] = row["name"]
             session["email"] = email
             return redirect(url_for("dashboard"))
+        session["login_fails"] = fails + 1
         flash("Invalid email or password", "error")
-    return render_template("login.html")
+        return _login_page(fails + 1)
+    return _login_page(fails)
+
+def _signup_page():
+    """Signup page render - naya math CAPTCHA har dafa (secrets se)."""
+    n1, n2 = secrets.randbelow(9) + 1, secrets.randbelow(9) + 1
+    session["captcha_answer"] = n1 + n2
+    return render_template("signup.html", n1=n1, n2=n2, csrf_token=_csrf_token())
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
+        if not _csrf_ok():
+            csrf_form_error()
+            return _signup_page()
         if rate_limited(get_client_ip(), "signup"):
             flash("Bohat zyada koshishein ho gayi hain. 5 minute baad dobara try karein.", "error")
-            n1, n2 = random.randint(1, 9), random.randint(1, 9)
-            session["captcha_answer"] = n1 + n2
-            return render_template("signup.html", n1=n1, n2=n2)
+            return _signup_page()
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         pwd = request.form.get("password", "")
@@ -877,101 +1040,166 @@ def signup():
             flash("Wrong CAPTCHA answer. Please try again.", "error")
         else:
             conn = get_db()
-            exists = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
-            if exists:
-                conn.close()
-                flash("Email already registered. Please login.", "error")
-            else:
-                if user_ip != "127.0.0.1":
+            try:
+                exists = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
+                if exists:
+                    flash("Email already registered. Please login.", "error")
+                    return _signup_page()
+                if user_ip not in ("127.0.0.1", "::1"):
                     since = (datetime.now() - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
                     count = conn.execute(
                         "SELECT COUNT(*) c FROM users WHERE ip_address=? AND created_at>=?",
                         (user_ip, since)).fetchone()["c"]
                     if count >= 3:
-                        conn.close()
                         flash("Security Block: Too many accounts from this network. Try again tomorrow.", "error")
                         return redirect(url_for("signup"))
-                conn.close()
+                # v6.3 (C2): password HASH + OTP server-side (pending_signups table).
+                # Session cookie mein sirf email rehta hai - plaintext password kabhi nahi.
                 otp = make_otp()
-                session["temp_user"] = {"name": name, "email": email, "pwd": pwd, "ip": user_ip}
-                session["otp"] = otp
-                session["otp_expires"] = (datetime.now() + timedelta(minutes=10)).isoformat()
-                session["otp_attempts"] = 0
-                session.pop("captcha_answer", None)
-                sent = send_otp_email(email, otp)
-                if sent:
-                    flash("OTP aapke email par bhej diya gaya hai. 10 minute mein enter karein.", "success")
-                    return redirect(url_for("verify_otp"))
-                if is_local_request():
-                    # TEST MODE sirf local PC / debug par - production mein kabhi OTP screen par nahi
-                    flash(f"TEST MODE (SMTP set nahi hai): Aapka OTP hai {otp}", "success")
-                    return redirect(url_for("verify_otp"))
-                session.pop("temp_user", None)
-                session.pop("otp", None)
-                session.pop("otp_expires", None)
-                flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
-                return redirect(url_for("signup"))
-
-    n1, n2 = random.randint(1, 9), random.randint(1, 9)
-    session["captcha_answer"] = n1 + n2
-    return render_template("signup.html", n1=n1, n2=n2)
+                conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+                conn.execute(
+                    "INSERT INTO pending_signups (email, name, password_hash, otp, expires, attempts, ip_address, created_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
+                    (email, name, generate_password_hash(pwd), otp,
+                     (datetime.now() + timedelta(minutes=10)).isoformat(),
+                     user_ip, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                conn.commit()
+            finally:
+                conn.close()
+            session["pending_email"] = email
+            session.pop("captcha_answer", None)
+            sent = send_otp_email(email, otp)
+            if sent:
+                flash("OTP aapke email par bhej diya gaya hai. 10 minute mein enter karein.", "success")
+                return redirect(url_for("verify_otp"))
+            # v6.3 (M16): TEST MODE delete - SMTP fail ho to saaf error, OTP screen par kabhi nahi.
+            conn = get_db()
+            try:
+                conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+                conn.commit()
+            finally:
+                conn.close()
+            session.pop("pending_email", None)
+            flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
+            return redirect(url_for("signup"))
+    return _signup_page()
 
 @app.route("/verify-otp", methods=["GET", "POST"])
 def verify_otp():
-    if "temp_user" not in session:
+    email = session.get("pending_email")
+    if not email:
         return redirect(url_for("signup"))
     if request.method == "POST":
+        if not _csrf_ok():
+            csrf_form_error()
+            return render_template("verify_otp.html", csrf_token=_csrf_token())
         entered = (request.form.get("otp") or "").strip()
-        expires = session.get("otp_expires")
-        attempts = session.get("otp_attempts", 0) + 1
-        session["otp_attempts"] = attempts
-        if attempts > 3:
-            session.pop("temp_user", None)
-            session.pop("otp", None)
-            flash("Too many wrong attempts. Please sign up again.", "error")
-            return redirect(url_for("signup"))
-        if expires and datetime.now() > datetime.fromisoformat(expires):
-            flash("OTP expire ho gaya hai. Please sign up again.", "error")
-            return redirect(url_for("signup"))
-        if entered == session.get("otp"):
-            u = session["temp_user"]
-            conn = get_db()
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT * FROM pending_signups WHERE email=?", (email,)).fetchone()
+            if not row:
+                session.pop("pending_email", None)
+                flash("OTP session khatam ho gaya hai. Dobara signup karein.", "error")
+                return redirect(url_for("signup"))
+            attempts = int(row["attempts"] or 0) + 1
+            conn.execute("UPDATE pending_signups SET attempts=? WHERE email=?", (attempts, email))
+            conn.commit()
+            if attempts > 3:
+                conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+                conn.commit()
+                session.pop("pending_email", None)
+                flash("Too many wrong attempts. Please sign up again.", "error")
+                return redirect(url_for("signup"))
+            expires = row["expires"] or ""
+            if expires and datetime.now() > datetime.fromisoformat(expires):
+                conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+                conn.commit()
+                session.pop("pending_email", None)
+                flash("OTP expire ho gaya hai. Please sign up again.", "error")
+                return redirect(url_for("signup"))
+            if entered != row["otp"]:
+                flash("Incorrect OTP. Please try again.", "error")
+                return render_template("verify_otp.html", csrf_token=_csrf_token())
             try:
                 conn.execute("INSERT INTO users (email, name, password, ip_address, created_at, verified) VALUES (?, ?, ?, ?, ?, 1)",
-                             (u["email"], u["name"], generate_password_hash(u["pwd"]),
-                              u["ip"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                             (email, row["name"], row["password_hash"],
+                              row["ip_address"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
                 conn.commit()
             except Exception as e:
                 # SQLite aur Postgres dono ke duplicate-email errors yahan pakde jate hain
                 is_dup = ("integrity" in type(e).__name__.lower()
                           or "duplicate" in str(e).lower()
                           or "unique" in str(e).lower())
-                conn.close()
                 if is_dup:
+                    conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+                    conn.commit()
+                    session.pop("pending_email", None)
                     flash("Email already registered.", "error")
                     return redirect(url_for("login"))
                 flash("Account banane mein masla aaya, dobara try karein.", "error")
                 return redirect(url_for("signup"))
+            conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+            conn.commit()
+        finally:
             conn.close()
-            session.pop("temp_user", None)
-            session.pop("otp", None)
-            session.pop("otp_expires", None)
-            session.pop("otp_attempts", None)
-            flash("Account verified successfully! Please login.", "success")
-            return redirect(url_for("login"))
-        flash("Incorrect OTP. Please try again.", "error")
-    return render_template("verify_otp.html")
+        session.pop("pending_email", None)
+        flash("Account verified successfully! Please login.", "success")
+        return redirect(url_for("login"))
+    return render_template("verify_otp.html", csrf_token=_csrf_token())
+
+@app.route("/resend-otp", methods=["POST"])
+def resend_otp():
+    """OTP dobara bhejo - pending signup reuse hoti hai, naya signup nahi (M5)."""
+    email = session.get("pending_email")
+    if not email:
+        return redirect(url_for("signup"))
+    if not _csrf_ok():
+        csrf_form_error()
+        return redirect(url_for("verify_otp"))
+    if rate_limited(get_client_ip(), "resend_otp", limit=3, window=3600):
+        flash("Bohat zyada koshishein ho gayi hain. 1 ghante baad dobara try karein.", "error")
+        return redirect(url_for("verify_otp"))
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT * FROM pending_signups WHERE email=?", (email,)).fetchone()
+        if not row:
+            session.pop("pending_email", None)
+            flash("OTP session khatam ho gaya hai. Dobara signup karein.", "error")
+            return redirect(url_for("signup"))
+        otp = make_otp()
+        conn.execute("UPDATE pending_signups SET otp=?, expires=?, attempts=0 WHERE email=?",
+                     (otp, (datetime.now() + timedelta(minutes=10)).isoformat(), email))
+        conn.commit()
+    finally:
+        conn.close()
+    sent = send_otp_email(email, otp)
+    if sent:
+        flash("Naya OTP bhej diya gaya hai. 10 minute mein enter karein.", "success")
+    else:
+        flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
+    return redirect(url_for("verify_otp"))
 
 @app.route("/forgot", methods=["GET", "POST"])
 def forgot():
     if request.method == "POST":
+        if not _csrf_ok():
+            csrf_form_error()
+            return render_template("forgot.html", csrf_token=_csrf_token())
+        if rate_limited(get_client_ip(), "forgot", limit=10, window=3600):
+            flash("Bohat zyada koshishein ho gayi hain. 1 ghante baad dobara try karein.", "error")
+            return render_template("forgot.html", csrf_token=_csrf_token())
         email = request.form.get("email", "").strip().lower()
+        # v6.3 (M6): ek email par 3 OTP / ghanta - inbox bombing nahi.
+        if rate_limited(email, "forgot_email", limit=3, window=3600):
+            flash("Is email par abhi OTP bhej diya gaya hai. 1 ghante baad dobara try karein.", "success")
+            return render_template("forgot.html", csrf_token=_csrf_token())
         conn = get_db()
-        row = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
-        conn.close()
+        try:
+            row = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
+        finally:
+            conn.close()
         if not row:
             flash("Agar ye email registered hai to OTP bhej diya gaya hai.", "success")
-            return render_template("forgot.html")
+            return render_template("forgot.html", csrf_token=_csrf_token())
         otp = make_otp()
         sent = send_otp_email(email, otp)
         if sent:
@@ -981,23 +1209,18 @@ def forgot():
             session["reset_attempts"] = 0
             flash("OTP aapke email par bhej diya gaya hai.", "success")
             return redirect(url_for("reset_password"))
-        if is_local_request():
-            # TEST MODE sirf local PC / debug par
-            session["reset_email"] = email
-            session["reset_otp"] = otp
-            session["reset_expires"] = (datetime.now() + timedelta(minutes=10)).isoformat()
-            session["reset_attempts"] = 0
-            flash(f"TEST MODE (SMTP set nahi hai): Aapka OTP hai {otp}", "success")
-            return redirect(url_for("reset_password"))
         flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
-        return render_template("forgot.html")
-    return render_template("forgot.html")
+        return render_template("forgot.html", csrf_token=_csrf_token())
+    return render_template("forgot.html", csrf_token=_csrf_token())
 
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
     if "reset_email" not in session:
         return redirect(url_for("forgot"))
     if request.method == "POST":
+        if not _csrf_ok():
+            csrf_form_error()
+            return render_template("reset.html", csrf_token=_csrf_token())
         entered = (request.form.get("otp") or "").strip()
         new_pwd = request.form.get("password", "")
         attempts = session.get("reset_attempts", 0) + 1
@@ -1005,21 +1228,34 @@ def reset_password():
         if attempts > 3:
             flash("Too many attempts. Try again.", "error")
             return redirect(url_for("forgot"))
+        # v6.3 (H1): reset OTP ki expiry check karo - pehle kabhi check nahi hoti thi.
+        expires = session.get("reset_expires")
+        if expires:
+            try:
+                if datetime.now() > datetime.fromisoformat(expires):
+                    for k in ("reset_email", "reset_otp", "reset_expires", "reset_attempts"):
+                        session.pop(k, None)
+                    flash("OTP expire ho gaya hai. Dobara forgot password karein.", "error")
+                    return redirect(url_for("forgot"))
+            except Exception:
+                pass
         if entered != session.get("reset_otp"):
             flash("Incorrect OTP.", "error")
         elif not strong_password(new_pwd):
             flash("Password must be 8+ chars, include 1 uppercase & 1 number.", "error")
         else:
             conn = get_db()
-            conn.execute("UPDATE users SET password=? WHERE email=?",
-                         (generate_password_hash(new_pwd), session["reset_email"]))
-            conn.commit()
-            conn.close()
-            session.pop("reset_email", None)
-            session.pop("reset_otp", None)
+            try:
+                conn.execute("UPDATE users SET password=? WHERE email=?",
+                             (generate_password_hash(new_pwd), session["reset_email"]))
+                conn.commit()
+            finally:
+                conn.close()
+            for k in ("reset_email", "reset_otp", "reset_expires", "reset_attempts"):
+                session.pop(k, None)
             flash("Password reset ho gaya hai. Ab login karein.", "success")
             return redirect(url_for("login"))
-    return render_template("reset.html")
+    return render_template("reset.html", csrf_token=_csrf_token())
 
 @app.route("/logout")
 def logout():
@@ -1034,15 +1270,15 @@ def api_analyze():
     err = require_login()
     if err:
         return err
+    data = request.get_json(silent=True) or {}
+    channel_name = _cap_text(data.get("channel"), 200)
+    if not channel_name:
+        return jsonify({"error": "Pehle channel ka naam likhein"})
     ok, lim = free_limit_ok("analyze", 10)
     if not ok:
         return lim
-    data = request.get_json(silent=True) or {}
-    channel_name = (data.get("channel") or "").strip()
-    if not channel_name:
-        return jsonify({"error": "Pehle channel ka naam likhein"})
     if not YOUTUBE_API_KEY or yt_build is None:
-        return jsonify({"error": "YouTube API key set nahi hai, is liye channel stats nahi dikh sakte. .env / Render mein YOUTUBE_API_KEY daalein."})
+        return jsonify({"error": "YouTube API key set nahi hai, is liye channel stats nahi dikh sakte. .env mein YOUTUBE_API_KEY daalein."})
     try:
         yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         cid = resolve_channel_id(yt, channel_name)
@@ -1059,7 +1295,6 @@ def api_analyze():
         except Exception as e:
             print(f"top videos outer error: {e}")
             top_videos = []
-        est_monthly = avg_views * 8  # ~8 uploads/month ka andaza
         # Upload frequency: channel age se videos per month
         age_months = 1
         best_day = ""
@@ -1071,6 +1306,8 @@ def api_analyze():
         except Exception:
             pass
         videos_per_month = round(ch["videos"] / age_months, 1) if age_months else 0
+        # v6.3 (M21): est. monthly views asal upload frequency se - andaza nahi.
+        est_monthly = round(avg_views * videos_per_month)
         # Best upload day: top videos ke publish weekdays mein sab se common din
         try:
             from collections import Counter
@@ -1123,10 +1360,13 @@ def api_compare():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    c1_name = (data.get("channel1") or "").strip()
-    c2_name = (data.get("channel2") or "").strip()
+    c1_name = _cap_text(data.get("channel1"), 200)
+    c2_name = _cap_text(data.get("channel2"), 200)
     if not c1_name or not c2_name:
         return jsonify({"error": "Dono channels ke naam likhein"})
+    ok, lim = free_limit_ok("compare", 10)
+    if not ok:
+        return lim
     if not YOUTUBE_API_KEY or yt_build is None:
         return jsonify({"error": "YouTube API key set nahi hai."})
     try:
@@ -1171,7 +1411,8 @@ def api_compare():
             verdict = "Dono barabar hain - farq sirf niche aur audience mein hai."
         return jsonify({"a": a, "b": b, "rows": rows, "verdict": verdict})
     except Exception as e:
-        return jsonify({"error": str(e)})
+        print(f"compare error: {e}")
+        return jsonify({"error": "Compare nahi ho saka. Dobara try karein."})
 
 @app.route("/api/trending", methods=["GET"])
 def api_trending():
@@ -1179,6 +1420,9 @@ def api_trending():
     err = require_login()
     if err:
         return err
+    ok, lim = free_limit_ok("trending", 10)
+    if not ok:
+        return lim
     videos = []
     note = ""
     if YOUTUBE_API_KEY and yt_build is not None:
@@ -1197,14 +1441,12 @@ def api_trending():
                     "url": f"https://www.youtube.com/watch?v={v['id']}",
                 })
         except Exception as e:
-            note = f"YouTube trending nahi mila: {str(e)[:120]}"
+            print(f"trending videos error: {e}")
+            note = "YouTube trending nahi mila - thodi der mein dobara try karein."
     else:
         note = "YouTube API key set nahi hai - sirf AI niches dikhaye ja rahe hain."
-    niches = gemini_generate(
-        "Pakistan / duniya mein YouTube par is waqt top 5 trending niches batao. "
-        "Har niche ke liye: niche ka naam, kyun trending hai (1 line), aur 1 video idea. "
-        "Roman Urdu mein. JSON array do: [{\"niche\": \"...\", \"why\": \"...\", \"idea\": \"...\"}]",
-        json_mode=True)
+    # v6.3 (H3): niches 3 ghante ke server cache se - har load par Gemini call nahi.
+    niches = get_trending_niches()
     if not isinstance(niches, list):
         niches = [
             {"niche": "AI Tools", "why": "Har creator AI se kaam tez kar raha hai.", "idea": "5 Free AI Tools Jo Aapka Kaam Aadha Kar Dein"},
@@ -1221,13 +1463,13 @@ def api_ideas():
     err = require_login()
     if err:
         return err
+    data = request.get_json(silent=True) or {}
+    niche = _cap_text(data.get("niche"), 500)
+    if not niche:
+        return jsonify({"error": "Niche likhein, jaise: AI Tools, Cooking, Gaming"})
     ok, lim = free_limit_ok("ideas", 10)
     if not ok:
         return lim
-    data = request.get_json(silent=True) or {}
-    niche = (data.get("niche") or "").strip()
-    if not niche:
-        return jsonify({"error": "Niche likhein, jaise: AI Tools, Cooking, Gaming"})
     _ke = ai_key_error()
     if _ke:
         return _ke
@@ -1249,14 +1491,14 @@ def api_script():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    topic = (data.get("topic") or "").strip()
-    duration = (data.get("duration") or "5 min").strip()
-    style = (data.get("style") or "Educational").strip()
+    topic = _cap_text(data.get("topic"), 500)
+    duration = _cap_text(data.get("duration") or "5 min", 50)
+    style = _cap_text(data.get("style") or "Educational", 50)
     if not topic:
         return jsonify({"error": "Topic likhein"})
-    _ke = ai_key_error()
-    if _ke:
-        return _ke
+    ok, lim = free_limit_ok("script", 10)
+    if not ok:
+        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
@@ -1280,9 +1522,15 @@ def api_seo():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    topic = (data.get("topic") or "").strip()
+    topic = _cap_text(data.get("topic"), 500)
     if not topic:
         return jsonify({"error": "Topic likhein"})
+    ok, lim = free_limit_ok("seo", 10)
+    if not ok:
+        return lim
+    _ke = ai_key_error()
+    if _ke:
+        return _ke
     seo = gemini_generate(
         f"Topic: {topic}. YouTube SEO package Roman Urdu/English mix mein do. "
         "JSON object do: {\"titles\": [5 clickable titles], "
@@ -1305,15 +1553,18 @@ def api_check():
         return jsonify({"error": "Script ya text paste karein"})
     if len(text) > 5000:
         return jsonify({"error": "Text 5000 characters se zyada nahi ho sakta."})
-    # Python keyword scan - copyright risk ke liye
+    ok, lim = free_limit_ok("check", 10)
+    if not ok:
+        return lim
+    # Python keyword scan - copyright risk ke liye (sirf waqai risky alfaz).
     risky_words = ["full movie", "movie clip", "copyrighted song", "cracked", "download link",
-                   "free download", "leaked", "reupload", "reused", "someone else's video",
-                   "background music", "bollywood song", "punjabi song"]
+                   "free download", "leaked", "reupload", "reused", "someone else's video"]
     found = [w for w in risky_words if w in text.lower()]
     # SEO-style checklist score
+    # v6.3 (M22): "hook" check ab pehle 150 chars mein sawal/curiosity dekhta hai.
     checks = {
         "Length achhi hai (100+ words)": len(text.split()) >= 100,
-        "Hook pehle 2 lines mein hai": len(text.split("\n")) >= 2,
+        "Shuruwaat mein hook/sawal hai": any(w in text[:150].lower() for w in ["?", "aap", "raaz", "hairan", "!"]),
         "Koi risky/copyright word nahi": len(found) == 0,
         "Call to action (subscribe/like) hai": any(w in text.lower() for w in ["subscribe", "like", "comment", "follow"]),
     }
@@ -1338,7 +1589,8 @@ def api_check():
         result.setdefault("copyright_notes", []).append(
             f"Risky words mile: {', '.join(found)} - inhe hata dein ya apna content likhein.")
     return jsonify({**result, "seo_score": seo_score, "checks": checks,
-                    "risky_words_found": found})
+                    "risky_words_found": found,
+                    "note": "Ye check AI ka andaza hai - final faisla khud source verify karke karein."})
 
 @app.route("/api/planner", methods=["POST"])
 def api_planner():
@@ -1347,7 +1599,7 @@ def api_planner():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    niche = (data.get("niche") or "").strip()
+    niche = _cap_text(data.get("niche"), 200)
     try:
         days = int(data.get("days") or 7)
     except Exception:
@@ -1355,6 +1607,9 @@ def api_planner():
     days = max(1, min(30, days))
     if not niche:
         return jsonify({"error": "Niche likhein"})
+    ok, lim = free_limit_ok("planner", 10)
+    if not ok:
+        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
@@ -1375,15 +1630,19 @@ def api_chat():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    message = (data.get("message") or "").strip()
+    message = _cap_text(data.get("message"), 1000)
     if not message:
         return jsonify({"error": "Pehle message likhein"})
+    ok, lim = free_limit_ok("chat", 10)
+    if not ok:
+        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
+    # v6.3 (M2): history chhoti rakho - cookie 4KB se zyada na ho.
     history = session.get("chat_history", [])
-    history.append({"role": "user", "content": message})
-    history = history[-10:]
+    history.append({"role": "user", "content": message[:300]})
+    history = history[-6:]
     convo = "\n".join(f"{'User' if m['role'] == 'user' else 'Coach'}: {m['content']}" for m in history)
     reply = gemini_generate(
         "Tum AHSAM JARVIS ho - ek YouTube growth coach. Roman Urdu mein short, practical jawab do. "
@@ -1391,8 +1650,8 @@ def api_chat():
         f"{convo}\nCoach:")
     if not reply:
         reply = "AI se jawab nahi aa saka. GEMINI_API_KEY check karein aur dobara try karein."
-    history.append({"role": "assistant", "content": reply})
-    session["chat_history"] = history[-10:]
+    history.append({"role": "assistant", "content": (reply or "")[:300]})
+    session["chat_history"] = history[-6:]
     return jsonify({"reply": reply, "history": history})
 
 @app.route("/api/chat/history", methods=["GET"])
@@ -1409,9 +1668,12 @@ def api_subtitles():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()
+    text = _cap_text(data.get("text"), 6000)
     if not text:
         return jsonify({"error": "Script paste karein"})
+    ok, lim = free_limit_ok("subtitles", 10)
+    if not ok:
+        return lim
     sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", text.replace("\n", " ")) if s.strip()]
     if not sentences:
         sentences = [text]
@@ -1439,9 +1701,12 @@ def api_trends():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    kw = (data.get("keyword") or "").strip()
+    kw = _cap_text(data.get("keyword"), 100)
     if not kw:
         return jsonify({"error": "Keyword required"})
+    ok, lim = free_limit_ok("trends", 10)
+    if not ok:
+        return lim
     if TrendReq is None:
         return jsonify({"error": "pytrends install nahi hai."})
     last_err = ""
@@ -1465,8 +1730,9 @@ def api_trends():
                             "related_queries": related})
         except Exception as e:
             last_err = str(e)
+            print(f"trends error: {last_err}")
             time.sleep(2)
-    return jsonify({"error": f"Google Trends slow hai, dobara try karein. {last_err[:150]}"})
+    return jsonify({"error": "Google Trends slow hai, dobara try karein."})
 
 @app.route("/api/voiceover", methods=["POST"])
 def api_voiceover():
@@ -1474,38 +1740,45 @@ def api_voiceover():
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()
+    text = _cap_text(data.get("text"), 2000)
     lang = (data.get("lang") or "ur").strip().lower()
     if lang not in ("ur", "en"):
-        lang = "ur"  # BUG AUDIT: sirf ur/en allowed, galat lang kabhi crash na kare
+        lang = "ur"  # sirf ur/en allowed, galat lang kabhi crash na kare
     if not text:
         return jsonify({"error": "Pehle text likhein"})
-    if len(text) > 2000:
-        return jsonify({"error": "Text 2000 characters se zyada nahi ho sakta."})
+    ok, lim = free_limit_ok("voiceover", 10)
+    if not ok:
+        return lim
     if gTTS is None:
         return jsonify({"error": "gTTS install nahi hai."})
     try:
         os.makedirs("static/voices", exist_ok=True)
+        # v6.3 (H4): 1 ghante se purani voice files delete karo - disk na bhare.
+        try:
+            now = time.time()
+            vdir = "static/voices"
+            for fn in os.listdir(vdir):
+                fp = os.path.join(vdir, fn)
+                if fn.endswith(".mp3") and os.path.isfile(fp) and now - os.path.getmtime(fp) > 3600:
+                    os.remove(fp)
+        except Exception:
+            pass
         tts = gTTS(text=text, lang=lang, slow=False)
-        filename = f"voice_{int(time.time())}.mp3"
+        # v6.3 (H4): random naam - timestamp guess karke koi aur ki voice na khole.
+        filename = f"voice_{secrets.token_hex(8)}.mp3"
         tts.save(os.path.join("static/voices", filename))
         return jsonify({"audio_url": f"/static/voices/{filename}"})
     except Exception as e:
-        return jsonify({"error": str(e)})
+        print(f"voiceover error: {e}")
+        return jsonify({"error": "Voiceover nahi ban saka, dobara try karein."})
 
 # ---------- v3 APIs: Thumbnail Studio, Hook & Title Lab, Editor Plan,
 # ---------- Retention, Publish Checklist, Viral Score, Health ----------
 
 @app.route("/api/health", methods=["GET"])
 def api_health():
-    return jsonify({
-        "ok": True,
-        "version": "v6.2",
-        "db": "postgres" if USE_POSTGRES else "sqlite",
-        "stripe_configured": STRIPE_CONFIGURED,
-        "secret_key_set": app.secret_key != DEFAULT_SECRET,
-        "smtp_configured": bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_USER")),
-    })
+    # v6.3 (M25): public health mein config flags nahi - sirf ok/version.
+    return jsonify({"ok": True, "version": "v6.3"})
 
 # ---------- My Library: per-user saved items (sirf apna data) ----------
 
@@ -1515,6 +1788,8 @@ def api_library_save():
     err = require_login()
     if err:
         return err
+    if not _csrf_ok():
+        return csrf_api_error()
     try:
         data = request.get_json(silent=True) or {}
         kind = (data.get("kind") or "note").strip()[:30]
@@ -1526,12 +1801,20 @@ def api_library_save():
             content = content[:20000]
         email = session.get("email", "")
         conn = get_db()
-        cur = conn.execute(
-            "INSERT INTO saved_items (email, kind, title, content, created_at) VALUES (?, ?, ?, ?, ?)",
-            (email, kind, title, content, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-        conn.commit()
-        item_id = cur.lastrowid
-        conn.close()
+        try:
+            cur = conn.execute(
+                "INSERT INTO saved_items (email, kind, title, content, created_at) VALUES (?, ?, ?, ?, ?)",
+                (email, kind, title, content, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            conn.commit()
+            item_id = cur.lastrowid
+            # v6.3 (M24): har user max 100 items - purani items auto-delete.
+            count = conn.execute("SELECT COUNT(*) c FROM saved_items WHERE email=?", (email,)).fetchone()["c"]
+            if count > 100:
+                conn.execute("DELETE FROM saved_items WHERE id IN (SELECT id FROM saved_items WHERE email=? ORDER BY id ASC LIMIT ?)",
+                             (email, count - 100))
+                conn.commit()
+        finally:
+            conn.close()
         return jsonify({"ok": True, "id": item_id})
     except Exception as e:
         print(f"library save error: {e}")
@@ -1547,15 +1830,17 @@ def api_library_list():
         email = session.get("email", "")
         kind = (request.args.get("kind") or "").strip()
         conn = get_db()
-        if kind:
-            rows = conn.execute(
-                "SELECT id, kind, title, content, created_at FROM saved_items "
-                "WHERE email=? AND kind=? ORDER BY id DESC LIMIT 100", (email, kind)).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT id, kind, title, content, created_at FROM saved_items "
-                "WHERE email=? ORDER BY id DESC LIMIT 100", (email,)).fetchall()
-        conn.close()
+        try:
+            if kind:
+                rows = conn.execute(
+                    "SELECT id, kind, title, content, created_at FROM saved_items "
+                    "WHERE email=? AND kind=? ORDER BY id DESC LIMIT 100", (email, kind)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT id, kind, title, content, created_at FROM saved_items "
+                    "WHERE email=? ORDER BY id DESC LIMIT 100", (email,)).fetchall()
+        finally:
+            conn.close()
         return jsonify({"items": [dict(r) for r in rows]})
     except Exception as e:
         print(f"library list error: {e}")
@@ -1567,6 +1852,8 @@ def api_library_delete():
     err = require_login()
     if err:
         return err
+    if not _csrf_ok():
+        return csrf_api_error()
     try:
         data = request.get_json(silent=True) or {}
         item_id = data.get("id")
@@ -1574,10 +1861,12 @@ def api_library_delete():
             return jsonify({"error": "Item id chahiye."})
         email = session.get("email", "")
         conn = get_db()
-        cur = conn.execute("DELETE FROM saved_items WHERE id=? AND email=?", (item_id, email))
-        conn.commit()
-        deleted = cur.rowcount
-        conn.close()
+        try:
+            cur = conn.execute("DELETE FROM saved_items WHERE id=? AND email=?", (item_id, email))
+            conn.commit()
+            deleted = cur.rowcount
+        finally:
+            conn.close()
         if not deleted:
             return jsonify({"error": "Ye item aapki nahi hai ya pehle se delete ho chuki hai."})
         return jsonify({"ok": True})
@@ -1644,10 +1933,13 @@ def api_thumbnail():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        title = (data.get("title") or "").strip()
-        topic = (data.get("script") or data.get("topic") or "").strip()
+        title = _cap_text(data.get("title"), 200)
+        topic = _cap_text(data.get("script") or data.get("topic"), 2000)
         if not title and not topic:
             return jsonify({"error": "Title ya script/topic likhein"})
+        ok, lim = free_limit_ok("thumbnail", 10)
+        if not ok:
+            return lim
         subject = title or topic[:120]
         context = f"Title: {title}\nScript/Topic: {topic[:1500]}" if topic else f"Title: {title}"
         result = _gemini_or_fallback(
@@ -1673,7 +1965,8 @@ def api_thumbnail():
             return jsonify({"title": subject, **_thumb_fallback(title, topic)})
         return jsonify({"title": subject, **result})
     except Exception as e:
-        return jsonify({"error": f"Thumbnail ban nahi saka: {str(e)[:150]}"})
+        print(f"thumbnail error: {e}")
+        return jsonify({"error": "Thumbnail prompt nahi ban saka, dobara try karein."})
 
 @app.route("/api/hooks", methods=["POST"])
 def api_hooks():
@@ -1683,9 +1976,12 @@ def api_hooks():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        topic = (data.get("topic") or "").strip()
+        topic = _cap_text(data.get("topic"), 500)
         if not topic:
             return jsonify({"error": "Topic likhein"})
+        ok, lim = free_limit_ok("hooks", 10)
+        if not ok:
+            return lim
         _ke = ai_key_error()
         if _ke:
             return _ke
@@ -1707,7 +2003,8 @@ def api_hooks():
             return jsonify({"topic": topic, "hooks": result.get("hooks", []) if isinstance(result, dict) else []})
         return jsonify({"topic": topic, "hooks": result["hooks"][:10]})
     except Exception as e:
-        return jsonify({"error": f"Hooks nahi ban sake: {str(e)[:150]}"})
+        print(f"hooks error: {e}")
+        return jsonify({"error": "Hooks nahi ban sake, dobara try karein."})
 
 @app.route("/api/titles", methods=["POST"])
 def api_titles():
@@ -1717,9 +2014,12 @@ def api_titles():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        topic = (data.get("topic") or "").strip()
+        topic = _cap_text(data.get("topic"), 500)
         if not topic:
             return jsonify({"error": "Topic likhein"})
+        ok, lim = free_limit_ok("titles", 10)
+        if not ok:
+            return lim
         _ke = ai_key_error()
         if _ke:
             return _ke
@@ -1739,7 +2039,8 @@ def api_titles():
             return jsonify({"topic": topic, "titles": []})
         return jsonify({"topic": topic, "titles": result["titles"][:10]})
     except Exception as e:
-        return jsonify({"error": f"Titles nahi ban sake: {str(e)[:150]}"})
+        print(f"titles error: {e}")
+        return jsonify({"error": "Titles nahi ban sake, dobara try karein."})
 
 @app.route("/api/editor", methods=["POST"])
 def api_editor():
@@ -1750,12 +2051,13 @@ def api_editor():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        script = (data.get("script") or "").strip()
-        duration = (data.get("duration") or "5 min").strip()
+        script = _cap_text(data.get("script"), 6000)
+        duration = _cap_text(data.get("duration") or "5 min", 50)
         if not script:
             return jsonify({"error": "Script paste karein"})
-        if len(script) > 6000:
-            return jsonify({"error": "Script 6000 characters se zyada nahi ho sakta."})
+        ok, lim = free_limit_ok("editor", 10)
+        if not ok:
+            return lim
         _ke = ai_key_error()
         if _ke:
             return _ke
@@ -1785,7 +2087,8 @@ def api_editor():
             return jsonify({"error": "Edit plan nahi ban saka. Dobara try karein."})
         return jsonify(result)
     except Exception as e:
-        return jsonify({"error": f"Edit plan nahi ban saka: {str(e)[:150]}"})
+        print(f"editor error: {e}")
+        return jsonify({"error": "Edit plan nahi ban saka, dobara try karein."})
 
 @app.route("/api/retention", methods=["POST"])
 def api_retention():
@@ -1795,11 +2098,12 @@ def api_retention():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        script = (data.get("script") or "").strip()
+        script = _cap_text(data.get("script"), 6000)
         if not script:
             return jsonify({"error": "Script paste karein"})
-        if len(script) > 6000:
-            return jsonify({"error": "Script 6000 characters se zyada nahi ho sakta."})
+        ok, lim = free_limit_ok("retention", 10)
+        if not ok:
+            return lim
         words = len(script.split())
         lines = [l.strip() for l in script.replace("\n", " ").split(".") if len(l.strip()) > 15]
         # Deterministic base score (AI ke baghair bhi kaam kare)
@@ -1833,7 +2137,8 @@ def api_retention():
         result.setdefault("score", base)
         return jsonify(result)
     except Exception as e:
-        return jsonify({"error": f"Retention check nahi ho saka: {str(e)[:150]}"})
+        print(f"retention error: {e}")
+        return jsonify({"error": "Retention check nahi ho saka, dobara try karein."})
 
 @app.route("/api/publish", methods=["POST"])
 def api_publish():
@@ -1844,10 +2149,13 @@ def api_publish():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        title = (data.get("title") or "").strip()
-        description = (data.get("description") or "").strip()
-        tags_raw = (data.get("tags") or "").strip()
-        thumb_text = (data.get("thumbnail_text") or "").strip()
+        title = _cap_text(data.get("title"), 200)
+        description = _cap_text(data.get("description"), 5000)
+        tags_raw = _cap_text(data.get("tags"), 2000)
+        thumb_text = _cap_text(data.get("thumbnail_text"), 100)
+        ok, lim = free_limit_ok("publish", 10)
+        if not ok:
+            return lim
         tags = [t.strip() for t in re.split(r"[,\n]", tags_raw) if t.strip()]
         checks = []
         def add(label, passed, tip):
@@ -1880,7 +2188,8 @@ def api_publish():
         return jsonify({"score": score, "passed": passed, "total": len(checks),
                         "checks": checks, "verdict": verdict})
     except Exception as e:
-        return jsonify({"error": f"Checklist nahi ban saki: {str(e)[:150]}"})
+        print(f"publish error: {e}")
+        return jsonify({"error": "Checklist nahi ban saki, dobara try karein."})
 
 @app.route("/api/viral-score", methods=["POST"])
 def api_viral_score():
@@ -1891,11 +2200,14 @@ def api_viral_score():
         return err
     try:
         data = request.get_json(silent=True) or {}
-        title = (data.get("title") or "").strip()
-        thumb = (data.get("thumbnail_text") or "").strip()
-        niche = (data.get("niche") or "").strip()
+        title = _cap_text(data.get("title"), 200)
+        thumb = _cap_text(data.get("thumbnail_text"), 100)
+        niche = _cap_text(data.get("niche"), 100)
         if not title:
             return jsonify({"error": "Title likhein"})
+        ok, lim = free_limit_ok("viral-score", 10)
+        if not ok:
+            return lim
         score = 40
         improvements = []
         t = title.lower()
@@ -1940,7 +2252,8 @@ def api_viral_score():
         return jsonify({"score": score, "title": title, "niche": niche,
                         "improvements": improvements, "verdict": verdict})
     except Exception as e:
-        return jsonify({"error": f"Viral score nahi ban saka: {str(e)[:150]}"})
+        print(f"viral score error: {e}")
+        return jsonify({"error": "Viral score nahi ban saka, dobara try karein."})
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

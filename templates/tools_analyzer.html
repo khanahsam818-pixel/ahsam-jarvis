@@ -60,6 +60,7 @@ footer a{color:#b8b8d0}
 </div>
 <footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a><br>© 2026 AHSAM JARVIS</footer>
 <script>
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 async function go(){
   var ch=document.getElementById('ch').value.trim();
   var box=document.getElementById('result'), btn=document.getElementById('btn');
@@ -69,22 +70,22 @@ async function go(){
   try{
     var r=await fetch('/api/public/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:ch})});
     var d=await r.json();
-    if(d.error){ box.innerHTML='<b>'+d.error+'</b>'; }
+    if(d.error){ box.innerHTML='<b>'+esc(d.error)+'</b>'; }
     else{
       var c=d.channel||{}, s=d.stats||{};
-      var top=(d.top_videos||[]).map(function(v){return '<li>'+v.title+' — <b>'+(v.views||0).toLocaleString()+'</b> views</li>';}).join('');
-      box.innerHTML='<h2 style="font-size:22px">'+(c.name||ch)+'</h2>'
+      var top=(d.top_videos||[]).map(function(v){return '<li>'+esc(v.title)+' — <b>'+(v.views||0).toLocaleString()+'</b> views</li>';}).join('');
+      box.innerHTML='<h2 style="font-size:22px">'+esc(c.name||ch)+'</h2>'
         +'<div class="statgrid">'
         +'<div class="stat"><b>'+(c.subs||0).toLocaleString()+'</b><span>Subscribers</span></div>'
         +'<div class="stat"><b>'+(c.views||0).toLocaleString()+'</b><span>Total Views</span></div>'
         +'<div class="stat"><b>'+(c.videos||0).toLocaleString()+'</b><span>Videos</span></div>'
         +'<div class="stat"><b>'+(s.avg_views_per_video||0).toLocaleString()+'</b><span>Avg Views / Video</span></div></div>'
         +'<p><b>Growth Score: '+(d.score||0)+'/100</b></p><div class="scorebar"><div style="width:'+(d.score||0)+'%"></div></div>'
-        +'<p><b>✅ Strengths:</b><br>'+(d.strengths||[]).join('<br>')+'</p>'
-        +'<p style="margin-top:10px"><b>⚠️ Weaknesses:</b><br>'+(d.weaknesses||[]).join('<br>')+'</p>'
+        +'<p><b>✅ Strengths:</b><br>'+(d.strengths||[]).map(esc).join('<br>')+'</p>'
+        +'<p style="margin-top:10px"><b>⚠️ Weaknesses:</b><br>'+(d.weaknesses||[]).map(esc).join('<br>')+'</p>'
         +'<p style="margin-top:10px"><b>🔥 Top Videos:</b></p><ul>'+top+'</ul>'
-        +'<pre style="margin-top:14px">'+(d.ai_report||'')+'</pre>'
-        +'<p style="margin-top:14px;color:#a78bfa">'+(d.free_note||'')+' <a href="/signup">Free account banao →</a></p>';
+        +'<pre style="margin-top:14px">'+esc(d.ai_report||'')+'</pre>'
+        +'<p style="margin-top:14px;color:#a78bfa">'+esc(d.free_note||'')+' <a href="/signup">Free account banao →</a></p>';
     }
   }catch(e){ box.innerHTML='<b>Server error — dobara try karein.</b>'; }
   btn.disabled=false; btn.textContent='Analyze Karo';

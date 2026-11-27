@@ -8,6 +8,7 @@
 <div class="right-panel"><div class="auth-box">
 <div class="auth-title">Verification Code</div><div class="auth-subtitle">Enter the 6-digit code sent to your email.</div>
 {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
-<form method="POST"><input type="text" name="otp" placeholder="123456" required maxlength="6"><button class="btn" type="submit">Verify Account</button></form>
-<a href="/signup" class="link">Didn't receive code? Try again</a>
+<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="text" name="otp" placeholder="123456" required maxlength="6"><button class="btn" type="submit">Verify Account</button></form>
+<form method="POST" action="/resend-otp"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn" type="submit" style="background:#27272a;margin-top:12px">Didn't receive code? Resend OTP</button></form>
+<a href="/signup" class="link">Wrong email? Sign up again</a>
 </div></div></body></html>

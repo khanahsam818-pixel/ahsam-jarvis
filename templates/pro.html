@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!-- Ahsam ka Easypaisa + WhatsApp number: 03279435416 (Muhammad Ahsam). wa.me link mein 923279435416 hai. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -41,14 +40,14 @@ footer a{color:#b8b8d0}
 <div class="wrap">
 <header><div class="brand">⚡ AHSAM <span>JARVIS</span></div><a href="/">← Home</a></header>
 <h1>Pro lo — unlimited use karo</h1>
-<p class="sub">Free mein roz 3 analyze aur 5 ideas milte hain. Pro mein sab kuch unlimited hai — analyzer, ideas, script, SEO, thumbnails, planner aur AI Chat coach.</p>
+<p class="sub">Free mein roz 10 analyze aur 10 ideas milte hain. Pro mein sab kuch unlimited hai — analyzer, ideas, script, SEO, thumbnails, planner aur AI Chat coach.</p>
 
 {% if is_pro %}
 <div class="card pro"><h2>🎉 Aap pehle se Pro hain!</h2><p class="sub">Aapka Pro plan active hai — sab kuch unlimited hai. Enjoy karein!</p><a class="btn" href="/dashboard">Dashboard kholein →</a></div>
 {% else %}
 <div class="cards">
 <div class="card"><h2>Free</h2><div class="price">Rs. 0<small> / hamesha</small></div>
-<ul><li>Roz 3 channel analyze</li><li>Roz 5 viral ideas</li><li>Roz 3 script / SEO / thumbnail</li><li>My Library — apna data save</li></ul>
+<ul><li>Roz 10 channel analyze</li><li>Roz 10 viral ideas</li><li>Roz 10 script / SEO / thumbnail</li><li>My Library — apna data save</li></ul>
 <a class="btn btn-ghost" href="/signup">Free Account Banao</a></div>
 <div class="card pro"><h2>Pro</h2><div class="price">Rs. 499<small> / month</small></div>
 <ul><li>Sab kuch unlimited</li><li>7-day planner + AI Chat coach</li><li>Thumbnail Studio (4 styles)</li><li>Editor Plan download</li><li>Priority support</li></ul>
@@ -94,10 +93,11 @@ function showMsg(t, ok){
   var m = document.getElementById('msg'); if(!m) return;
   m.style.display = 'block'; m.style.color = ok ? '#22c55e' : '#f87171'; m.textContent = t;
 }
+var CSRF_TOKEN='{{ csrf_token }}';
 async function startCheckout(){
   var b = document.getElementById('stripeBtn'); b.disabled = true; b.textContent = 'Redirect ho raha hai...';
   try{
-    var r = await fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    var r = await fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF_TOKEN}, body:'{}'});
     var d = await r.json();
     if(d.error){ showMsg(d.error, false); b.disabled = false; b.textContent = 'Card se Pay Karein — Stripe'; }
     else if(d.url){ window.location.href = d.url; }
@@ -108,7 +108,7 @@ async function sendTxnId(){
   if(!txn || txn.length < 4){ showMsg('Sahi transaction ID likhein (kam az kam 4 characters).', false); return; }
   var b = document.getElementById('txnBtn'); b.disabled = true; b.textContent = 'Bhej rahe hain...';
   try{
-    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({method: 'Easypaisa', txn_id: txn})});
+    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF_TOKEN}, body: JSON.stringify({method: 'Easypaisa', txn_id: txn})});
     var d = await r.json();
     if(d.error){ showMsg(d.error, false); }
     else { showMsg(d.message || 'Request mil gayi hai.', true); }
