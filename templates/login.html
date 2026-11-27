@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AHSAM JARVIS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { display: flex; height: 100vh; background: #000; color: #fff; }
+    .left-panel { flex: 1; background: linear-gradient(135deg, #111116 0%, #1a1a24 100%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 60px; position: relative; border-right: 1px solid #27272a; }
+    .left-panel::before { content: ''; position: absolute; width: 400px; height: 400px; background: rgba(229, 9, 20, 0.2); border-radius: 50%; filter: blur(100px); top: -100px; left: -100px; }
+    .brand-logo { font-size: 40px; font-weight: 800; margin-bottom: 20px; z-index: 1; }
+    .brand-text { font-size: 48px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; z-index: 1; }
+    .brand-subtext { font-size: 18px; color: #a1a1aa; max-width: 400px; z-index: 1; }
+    .right-panel { flex: 1; display: flex; justify-content: center; align-items: center; background: #08080a; padding: 40px; overflow-y: auto; }
+    .auth-box { width: 100%; max-width: 400px; padding: 20px 0; }
+    .auth-title { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+    .auth-subtitle { font-size: 15px; color: #a1a1aa; margin-bottom: 25px; }
+    .divider { display: flex; align-items: center; text-align: center; color: #52525b; margin-bottom: 20px; font-size: 13px; }
+    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #27272a; }
+    .divider::before { margin-right: 10px; } .divider::after { margin-left: 10px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #e4e4e7; }
+    input { width: 100%; padding: 12px; background: #111116; border: 1px solid #27272a; border-radius: 8px; color: #fff; font-size: 15px; outline: none; transition: 0.2s; }
+    input:focus { border-color: #e50914; box-shadow: 0 0 0 2px rgba(229,9,20,0.2); }
+    .strength-meter { height: 4px; background: #27272a; border-radius: 2px; margin-top: 8px; display: flex; gap: 4px; }
+    .strength-segment { flex: 1; border-radius: 2px; transition: 0.3s; }
+    .strength-text { font-size: 11px; color: #a1a1aa; margin-top: 5px; text-align: right; }
+    .btn { width: 100%; padding: 12px; background: #e50914; border: none; border-radius: 8px; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.2s; margin-top: 10px;}
+    .btn:hover { background: #b80710; }
+    .link { text-align: center; display: block; margin-top: 20px; color: #a1a1aa; font-size: 14px; text-decoration: none; }
+    .link:hover { color: #fff; }
+    .alert { padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; text-align: center; }
+    .alert.error { background: rgba(229,9,20,0.1); color: #ff4d4d; border: 1px solid rgba(229,9,20,0.3); }
+    .alert.success { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+    @media (max-width: 768px) { body { flex-direction: column; overflow-y: auto; } .left-panel { display: none; } .right-panel { width: 100%; } }
+</style>
+
+</head>
+<body>
+    <div class="left-panel">
+        <div class="brand-logo">⚡ AHSAM JARVIS</div>
+        <div class="brand-text">Supercharge your YouTube growth.</div>
+        <div class="brand-subtext">The all-in-one platform to analyze channels, find niches, and generate AI voiceovers.</div>
+    </div>
+    <div class="right-panel">
+        <div class="auth-box">
+            <div class="auth-title">Welcome back</div>
+            <div class="auth-subtitle">Sign in to your account to continue.</div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+            
+            <form method="POST">
+                <div class="form-group">
+                    <label>Email address</label>
+                    <input type="email" name="email" placeholder="name@company.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn">Sign In</button>
+            </form>
+            <a href="/signup" class="link">Don't have an account? Sign up</a>
+        </div>
+    </div>
+</body>
+</html>
