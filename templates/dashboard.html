@@ -224,24 +224,34 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 .spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
   border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:7px}
 @keyframes spin{to{transform:rotate(360deg)}}
+.menu-btn{display:none}
+.scrim{display:none}
+.pro-btn{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(245,158,11,.4);white-space:nowrap}
+.pro-btn:hover{transform:scale(1.05)}
 @media(max-width:768px){
   .btn{width:100%;justify-content:center}
   table{display:block;overflow-x:auto;white-space:nowrap}
   .input-group{flex-direction:column}
   body{flex-direction:column}
-  .sidebar{width:100%;height:auto;position:static}
-  .nav-item{flex:1 1 45%}
+  .sidebar{position:fixed;top:0;left:0;height:100dvh;width:290px;max-width:85vw;transform:translateX(-105%);transition:transform .25s ease;z-index:50;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  .sidebar.open{transform:none}
+  .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--glass-strong);color:#fff;font-size:20px;cursor:pointer;flex-shrink:0}
+  .nav-item{flex:none}
   .content{padding:20px}
   .two-col{grid-template-columns:1fr}
   .page-title{font-size:27px}
+  .topbar{padding:12px 16px;flex-wrap:wrap;gap:10px}
+  .user-info{font-size:13px}
 }
 
 </style>
 </head>
 <body>
+<div class="scrim" id="scrim" onclick="toggleMenu()"></div>
 <div class="sidebar">
 <div class="brand"><span class="logo-badge">⚡</span> AHSAM JARVIS <span class="pro">PRO</span></div>
-<div class="brand-sub">Complete Creator Suite — v6.3</div>
+<div class="brand-sub">Complete Creator Suite — v6.5</div>
 <div class="nav-group">1. Grow</div>
 <div class="nav-item active" onclick="showTab('dashboard',this)"><div class="nav-title">🏠 Dashboard</div></div>
 <div class="nav-item" onclick="showTab('analyzer',this)"><div class="nav-title">📊 Channel Analyzer</div></div>
@@ -260,9 +270,10 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="nav-item" onclick="showTab('chat',this)"><div class="nav-title">💬 AI Chat</div></div>
 <div class="nav-item" onclick="showTab('library',this)"><div class="nav-title">📚 My Library</div></div>
 <div class="nav-item" onclick="showTab('account',this)"><div class="nav-title">🔒 Account</div></div>
+<div class="nav-item" onclick="location.href='/pro'"><div class="nav-title">⭐ Pro — Upgrade Karein</div></div>
 </div>
 <div class="main">
-<div class="topbar"><div class="user-chip"><div class="avatar">{{ username[0]|upper }}</div><div class="user-info">Logged in as <span>{{ username }}</span></div></div><a href="/logout" class="logout">Logout</a></div>
+<div class="topbar"><button class="menu-btn" onclick="toggleMenu()" aria-label="Menu">☰</button><div class="user-chip"><div class="avatar">{{ username[0]|upper }}</div><div class="user-info">Logged in as <span>{{ username }}</span></div></div><div style="display:flex;gap:10px;align-items:center"><a href="/pro" class="pro-btn">⭐ Pro</a><a href="/logout" class="logout">Logout</a></div></div>
 <div class="content">
 
 <!-- DASHBOARD -->
@@ -570,13 +581,13 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="page-title">🎙️ Voiceover Studio</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Script se Urdu ya English mein AI voice banayein.</div>
-<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Script paste karein &nbsp;2. Language chunein &nbsp;3. <b>Generate Voice</b> dabayein, phir play karein.</div>
+<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Script paste karein &nbsp;2. Language chunein &nbsp;3. <b>Generate Voice</b> dabayein, phir play karein. Agar server voice na banaye to <b>Browser se Suno</b> dabayein — browser khud suna dega.</div>
 <div class="g-row"><span class="g-label">Example:</span> Content Creator se banaya script yahan paste karein.</div>
 </div>
 <div class="tool-card"><div class="tool-title">Generate AI Voice</div>
 <textarea id="voText" oninput="voCount()" placeholder="Enter your script here..." style="width:100%;height:150px;padding:14px;background:#18181b;border:1px solid #3f3f46;border-radius:10px;color:#fff;margin-bottom:8px"></textarea>
 <p class="hint"><span id="voChars">0</span> / 2000 characters</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="voLang" style="flex:0 0 200px"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button class="btn" id="voBtn" onclick="generateVoice()">Generate Voice</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="voLang" style="flex:0 0 200px"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button class="btn" id="voBtn" onclick="generateVoice()">Generate Voice</button><button class="btn btn-ghost" onclick="speakBrowser()">🔊 Browser se Suno</button></div>
 <div id="voResult" style="margin-top:20px;display:none"><audio id="audioPlayer" controls style="width:100%"></audio></div></div>
 </div>
 
@@ -622,7 +633,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 function showToast(msg){const t=document.getElementById('toast');if(!t){return;}t.innerText=msg;t.classList.add('show');
 document.querySelectorAll('.btn:disabled').forEach(b=>{b.disabled=false;if(b.dataset.orig)b.innerText=b.dataset.orig;});
 clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.classList.remove('show'),3500);}
-function showTab(id,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById(id).classList.add('active');if(el)el.classList.add('active');
+function showTab(id,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById(id).classList.add('active');if(el)el.classList.add('active');document.querySelector('.sidebar').classList.remove('open');var s=document.getElementById('scrim');if(s)s.classList.remove('show');
 if(id==='dashboard')loadTrending();if(id==='research')loadNiches();if(id==='trends')autoTrend();if(id==='chat')loadChatHistory();if(id==='library')loadLibrary();}
 function showTabById(id){const items=document.querySelectorAll('.nav-item');const map={analyzer:1,compare:2,research:3,trends:4,creator:5,thumbnail:6,hooks:7,editor:8,voiceover:9,checker:10,planner:11,chat:12,library:13,account:14,dashboard:0};showTab(id,items[map[id]]||items[0]);window.scrollTo(0,0);}
 var CSRF_TOKEN='{{ csrf_token }}';
@@ -768,12 +779,22 @@ document.getElementById('relatedBox').innerHTML=(d.related_queries&&d.related_qu
 setBusy(btn,false,'Check Trend');}
 
 function voCount(){document.getElementById('voChars').innerText=document.getElementById('voText').value.length;}
+function speakBrowser(quiet){
+const text=document.getElementById('voText').value.trim(),lang=document.getElementById('voLang').value;if(!text)return showToast('Pehle text likhein');
+if(!('speechSynthesis' in window))return showToast('Is browser mein voice nahi hai.');
+window.speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ur'?'ur-PK':'en-US';
+const vs=window.speechSynthesis.getVoices()||[];
+const v=vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith(lang==='ur'?'ur':'en'));
+if(v)u.voice=v;
+window.speechSynthesis.speak(u);if(!quiet)showToast('Browser voice se suna raha hun.');}
+function toggleMenu(){document.querySelector('.sidebar').classList.toggle('open');document.getElementById('scrim').classList.toggle('show');}
 async function generateVoice(){
 const text=document.getElementById('voText').value.trim(),lang=document.getElementById('voLang').value;if(!text)return showToast('Pehle text likhein');
 const btn=document.getElementById('voBtn'),res=document.getElementById('voResult'),audio=document.getElementById('audioPlayer');
 setBusy(btn,true,'Generating...');res.style.display='none';
 try{const d=await post('/api/voiceover',{text:text,lang:lang});
-if(d.error){showToast('Error: '+d.error)}else{audio.src=d.audio_url;res.style.display='block';audio.play()}}catch(e){showToast('Server error — dobara try karein.')}
+if(d.error){showToast('Error: '+d.error);speakBrowser(true)}else{audio.src=d.audio_url;res.style.display='block';audio.play()}}catch(e){showToast('Server error — browser voice se suna raha hun.');speakBrowser(true)}
 setBusy(btn,false,'Generate Voice');}
 
 async function loadChatHistory(){try{const d=await fetch('/api/chat/history').then(r=>r.json());

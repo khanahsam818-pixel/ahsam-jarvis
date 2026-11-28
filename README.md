@@ -1,13 +1,18 @@
-# ⚡ AHSAM JARVIS PRO v6.3 — Live on PythonAnywhere (Easypaisa + Security Fixes)
+# ⚡ AHSAM JARVIS PRO v6.5 — Live on PythonAnywhere (Easypaisa + Security Fixes)
 
 **Live site:** https://Ahsamkhan.pythonanywhere.com
 **GitHub:** khanahsam818-pixel/ahsam-jarvis
 
-## v6.3 mein kya naya hai? (v6.2 ka professional audit — sab bugs fix)
-- **Security (Critical):** Stripe webhook ab secret ke baghair 503 deta hai (koi free Pro nahi); signup mein password kabhi session cookie mein nahi — password hash + OTP server-side DB table (`pending_signups`) mein; `SECRET_KEY` missing ya default ho to app start hi nahi hoti.
-- **Security (High):** Reset OTP expiry check; har AI tool par free limit (10/day logged-in, 3/day public demo); trending niches cache (3h) + rate limit; voiceover MP3 random naam + 1 ghante purani files auto-delete; CSRF token har form aur state-changing API par; Secure cookie + security headers (HSTS, X-Frame-Options, nosniff); public Analyzer page mein XSS fix (sab values escape); OTP ab `secrets` se banta hai; IP limits ke liye PythonAnywhere ka `X-Real-IP`; SQLite WAL + timeout; client ko kabhi raw error nahi.
-- **Medium/Low:** 7-day session expiry; chat history capped; free counters validate ke BAAD badhte hain; /api/pro/manual par duplicate/already-Pro reject + rate limit; Resend OTP endpoint; /forgot rate limit; Gemini models list 1h cache; sab AI inputs capped; login CAPTCHA 3 failed attempts ke baad; asli `terms.html` page; privacy/refund pages sahi (sirf Easypaisa, WhatsApp contact); free-limit numbers har jagah ek jaise (10/10); TEST MODE OTP khatam; approve_pro.py sirf paid (`pending`) requests approve karta hai; requirements.txt pinned; Procfile gunicorn 2 workers / 4 threads / 120s timeout.
-- **Deploy:** PythonAnywhere free (SQLite). `requirements-render.txt` alag hai (gunicorn + psycopg2 + stripe) — sirf doosre hosts ke liye.
+## v6.5 mein kya naya hai? (v6.4 se farq)
+- **Chat privacy fix:** Login par pichle account ka chat history + free-usage counters clear hote hain — ek browser mein account badalne par purana chat kabhi nahi dikhta.
+- **Voiceover 429 fix:** gTTS 429 (Google rate limit) par TLD fallback (com → co.uk), `lang_check` band (ek request kam), aur saaf 429 message. Server fail ho to **Browser se Suno** button — browser khud voice suna deta hai.
+- **Mobile fix:** Sidebar ab drawer hai — mobile par ☰ button se khulta hai, content pehle dikhta hai. Sidebar aur topbar mein **⭐ Pro — Upgrade Karein** link (`/pro`) — pehle dashboard se payment ka rasta hi nahi tha.
+- **v6.4 ka sab kuch barkarar:** /about page (Muhammad Ahsam, photo, Person schema), ZIP flat layout, saare security fixes.
+
+## v6.4 mein kya naya hai? (v6.3 se farq)
+- **Naya /about page:** Muhammad Ahsam — Businessman | Amazon Seller, Lahore, Pakistan. Photo `static/ahsam.jpg` se (na ho to "MA" monogram fallback), Person JSON-LD schema (koi social links nahi), WhatsApp contact button. Landing footer mein About link, /about sitemap mein.
+- **ZIP flat layout:** zip mein files top level par hain — unzip ke baad koi move step nahi chahiye.
+- **v6.3 ke security fixes barkarar:** Stripe webhook 503 baghair secret; signup password/OTP server-side DB table (`pending_signups`) mein; `SECRET_KEY` missing/default ho to app start nahi hoti; CSRF; Secure cookie + security headers; free limit har AI tool par; SQLite WAL.
 
 ## Features
 - **Payment (Easypaisa manual):** `/pro` page — Rs. 499/month. User Easypaisa number par pay karta hai, WhatsApp par screenshot bhejta hai, transaction ID site par submit karta hai. Admin 5-10 minute mein Pro activate karta hai: `python3 approve_pro.py --list` phir `python3 approve_pro.py --approve <email>`.
@@ -31,9 +36,9 @@ python app.py
 
 ## Deploy on PythonAnywhere (free)
 1. Is zip ko PC par download karein → PythonAnywhere **Files** tab par upload karein.
-2. **Bash console** mein: `cd ~ && unzip -o jarvis-pro-v6.3-clean.zip -d ahsam-jarvis`
+2. **Bash console** mein: `cd ~ && unzip -o jarvis-pro-v6.5-clean.zip -d ahsam-jarvis`
 3. **Web** tab → app kholo → **Disable** phir **Enable** dabao (Reload se purana worker nahi badalta).
-4. Check karein: `/api/health` → `{"ok": true, "version": "v6.3"}`. Phir `/pro` aur signup test karein.
+4. Check karein: `/api/health` → `{"ok": true, "version": "v6.5"}`. Phir `/pro` aur signup test karein.
 5. **Har mahine:** Web tab par "Run until 1 month from today" dabana hai (free account band ho jata hai warna).
 6. `.env` file `/home/Ahsamkhan/` mein hoti hai (project folder mein NAHI) — keys wahan se load hoti hain.
 
@@ -46,4 +51,4 @@ python app.py
 ## Security notes
 - Never commit `.env` or `jarvis.db`. No API key, secret ya payment credential hardcoded anywhere.
 - Gemini model kabhi hardcode nahi — app khud available flash models dhoondta hai (gemini-3.5-flash-lite / gemini-3-flash pehle).
-- `/api/health` sirf `{"ok": true, "version": "v6.3"}` deta hai — koi config flag nahi.
+- `/api/health` sirf `{"ok": true, "version": "v6.5"}` deta hai — koi config flag nahi.

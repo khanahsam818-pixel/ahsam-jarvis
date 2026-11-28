@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muhammad Ahsam — Businessman, Amazon Seller | AHSAM JARVIS</title>
+<meta name="description" content="Muhammad Ahsam — Businessman aur Amazon Seller, Lahore, Pakistan. AHSAM JARVIS ke founder aur YouTube creator (Neon Leonida, Duniya Ke Raaz).">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://Ahsamkhan.pythonanywhere.com/about">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Muhammad Ahsam","jobTitle":"Businessman | Amazon Seller","description":"Muhammad Ahsam is a businessman and Amazon seller based in Lahore, Pakistan, and the founder of AHSAM JARVIS — AI tools for YouTube creators.","address":{"@type":"PostalAddress","addressLocality":"Lahore","addressCountry":"PK"},"url":"https://Ahsamkhan.pythonanywhere.com/about"}
+</script>
+<style>*{box-sizing:border-box;font-family:'Inter',sans-serif}body{background:#08080a;color:#e4e4e7;max-width:820px;margin:0 auto;padding:48px 20px;line-height:1.7}a{color:#ff4d4d;text-decoration:none}
+.hero{text-align:center;padding:12px 0 8px}
+.photo{width:160px;height:160px;border-radius:50%;object-fit:cover;border:3px solid #ff4d4d;display:block;margin:0 auto 20px}
+.monogram{width:160px;height:160px;border-radius:50%;background:linear-gradient(135deg,#ff4d4d,#7a1020);color:#fff;font-size:56px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;border:3px solid #ff4d4d}
+h1{color:#fff;font-size:34px;margin:0 0 6px}
+.titleline{color:#ff4d4d;font-weight:600;font-size:18px;margin:0 0 4px}
+.loc{color:#8b8ba8;font-size:15px;margin:0 0 28px}
+.bio{text-align:left;font-size:17px;color:#d4d4dc}
+.bio p{margin:0 0 14px}
+h2{color:#fff;font-size:22px;margin:38px 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:#121218;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:20px}
+.card h3{color:#fff;font-size:17px;margin:0 0 6px}
+.card p{color:#a1a1b5;font-size:14px;margin:0;line-height:1.6}
+.contact{text-align:center;margin-top:42px}
+.btn{display:inline-block;background:#25D366;color:#fff;font-weight:700;font-size:16px;padding:13px 28px;border-radius:12px}
+.btn:hover{opacity:.92}
+.back{text-align:center;margin-top:32px;font-size:14px}
+.back a{color:#8b8ba8}
+</style>
+</head><body>
+<div class="hero">
+{% if photo_exists %}
+<img class="photo" src="{{ url_for('static', filename='ahsam.jpg') }}" alt="Muhammad Ahsam">
+{% else %}
+<div class="monogram">MA</div>
+{% endif %}
+<h1>Muhammad Ahsam</h1>
+<p class="titleline">Businessman | Amazon Seller</p>
+<p class="loc">21 years old &bull; Lahore, Pakistan</p>
+</div>
+
+<div class="bio">
+<p>Muhammad Ahsam is a 21-year-old businessman and Amazon seller based in Lahore, Pakistan. Through hard work and sharp business sense, he built his own business from the ground up — a self-made millionaire.</p>
+<p>He is the founder of <strong>AHSAM JARVIS</strong> — AI-powered tools that help YouTube creators grow their channels with smart analysis, ideas, scripts and SEO.</p>
+<p>He is also a YouTube creator himself: <strong>Neon Leonida</strong> (GTA 6-style gaming videos) and <strong>Duniya Ke Raaz</strong> (cinematic Roman Urdu documentaries about the world, science and history).</p>
+</div>
+
+<h2>Ventures</h2>
+<div class="cards">
+<div class="card"><h3>AHSAM JARVIS</h3><p>AI tools for YouTube creators — channel analysis, ideas, scripts, SEO aur growth tools.</p></div>
+<div class="card"><h3>Neon Leonida</h3><p>GTA 6-style gaming videos — Vice City tours, chases, stunts aur epic moments.</p></div>
+<div class="card"><h3>Duniya Ke Raaz</h3><p>Roman Urdu documentaries — duniya ke raaz, science aur tareekh, cinematic style mein.</p></div>
+</div>
+
+<div class="contact">
+<a class="btn" href="https://wa.me/923279435416">WhatsApp par rabta karein</a>
+</div>
+
+<p class="back"><a href="/">← Back to AHSAM JARVIS</a></p>
+</body></html>

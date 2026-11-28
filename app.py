@@ -1,10 +1,25 @@
 """
-AHSAM JARVIS PRO v6.3 - Security-Hardened Creator Suite
+AHSAM JARVIS PRO v6.5 - Security-Hardened Creator Suite
 Flask + SQLite (PythonAnywhere live) / PostgreSQL (optional, DATABASE_URL)
 
 Live: https://Ahsamkhan.pythonanywhere.com (PythonAnywhere free, SQLite).
 Deploy: zip upload -> Files tab -> unzip -> Web tab Disable + Enable.
 Monthly: "Run until 1 month from today" click karna lazmi hai (free tier).
+
+v6.5 changes (chat privacy + voiceover 429 + mobile fixes):
+- Login par pichle account ka chat history + free-usage counters clear hote
+  hain — ek browser mein account badalne par purana chat kabhi nahi dikhta.
+- Voiceover: gTTS 429 (Google rate limit) par TLD fallback (com -> co.uk),
+  lang_check band (ek request kam), aur saaf 429 message. Browser voice
+  fallback frontend mein (server fail ho to browser khud suna deta hai).
+- Mobile: sidebar ab drawer hai (hamburger button), content pehle dikhta
+  hai; sidebar + topbar mein Pro — Upgrade Karein link (/pro).
+
+v6.4 changes (professional About page):
+- Naya /about page: Muhammad Ahsam — Businessman | Amazon Seller, Lahore,
+  Pakistan. Photo static/ahsam.jpg se (na ho to "MA" monogram fallback),
+  Person JSON-LD schema (koi social links nahi), WhatsApp contact button.
+  Landing footer mein About link, sitemap mein /about shamil.
 
 v6.3 changes (full professional audit fixes - C1-C3, H1-H12, M1-M30, L1-L9):
 1. SECURITY: Stripe webhook unsigned kabhi process nahi hota (503 agar secret
@@ -661,7 +676,8 @@ def tools_titles_page():
 def sitemap():
     base = request.url_root.rstrip("/")
     pages = ["", "/tools/analyzer", "/tools/thumbnail", "/tools/titles",
-             "/pro", "/login", "/signup", "/privacy", "/terms", "/refund"]
+             "/pro", "/login", "/signup", "/privacy", "/terms", "/refund",
+             "/about"]
     today = datetime.now().strftime("%Y-%m-%d")
     urls = "".join(f"<url><loc>{base}{p or '/'}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq></url>" for p in pages)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
@@ -836,6 +852,15 @@ def terms():
 def refund():
     return render_template("refund.html")
 
+@app.route("/about")
+def about():
+    """Professional About page: Muhammad Ahsam — Businessman | Amazon Seller.
+    Photo static/ahsam.jpg se aati hai; abhi photo nahi hai to template
+    'MA' monogram dikhata hai (koi fake/placeholder image nahi)."""
+    photo_path = os.path.join(app.static_folder, "ahsam.jpg")
+    return render_template("about.html",
+                           photo_exists=os.path.exists(photo_path))
+
 # ---------- Payment: Stripe Checkout + manual Easypaisa-only (v6.1) ----------
 # Sab keys optional hain - Stripe set nahi to app phir bhi chalti hai, aur
 # manual Pro request hamesha available rehta hai (admin approve karta hai).
@@ -1000,6 +1025,9 @@ def login():
         if row and check_password_hash(row["password"], pwd):
             session.pop("login_fails", None)
             session.pop("login_captcha_answer", None)
+            # v6.5: pichle account ka chat + free-usage is browser mein na rahe.
+            session.pop("chat_history", None)
+            session.pop("free_usage", None)
             session["user"] = row["name"]
             session["email"] = email
             return redirect(url_for("dashboard"))
@@ -1763,11 +1791,28 @@ def api_voiceover():
                     os.remove(fp)
         except Exception:
             pass
-        tts = gTTS(text=text, lang=lang, slow=False)
-        # v6.3 (H4): random naam - timestamp guess karke koi aur ki voice na khole.
-        filename = f"voice_{secrets.token_hex(8)}.mp3"
-        tts.save(os.path.join("static/voices", filename))
-        return jsonify({"audio_url": f"/static/voices/{filename}"})
+        # v6.5: 429 rate limit — pehle 'com', phir 'co.uk' TLD try karo;
+        # lang_check band (ek request kam). Pehli kamyabi par ruk jao.
+        last_err = None
+        saved = None
+        for tld in ("com", "co.uk"):
+            try:
+                tts = gTTS(text=text, lang=lang, slow=False, tld=tld, lang_check=False)
+                # v6.3 (H4): random naam - timestamp guess karke koi aur ki voice na khole.
+                filename = f"voice_{secrets.token_hex(8)}.mp3"
+                tts.save(os.path.join("static/voices", filename))
+                saved = filename
+                break
+            except Exception as e:
+                last_err = e
+                print(f"voiceover error (tld={tld}): {e}")
+                continue
+        if saved:
+            return jsonify({"audio_url": f"/static/voices/{saved}"})
+        msg = str(last_err or "")
+        if "429" in msg:
+            return jsonify({"error": "Google ne abhi limit lagayi hai (429). Thodi der baad dobara try karein, ya neeche Browser Voice use karein."})
+        return jsonify({"error": "Voiceover nahi ban saka, dobara try karein."})
     except Exception as e:
         print(f"voiceover error: {e}")
         return jsonify({"error": "Voiceover nahi ban saka, dobara try karein."})
@@ -1778,7 +1823,7 @@ def api_voiceover():
 @app.route("/api/health", methods=["GET"])
 def api_health():
     # v6.3 (M25): public health mein config flags nahi - sirf ok/version.
-    return jsonify({"ok": True, "version": "v6.3"})
+    return jsonify({"ok": True, "version": "v6.5"})
 
 # ---------- My Library: per-user saved items (sirf apna data) ----------
 
