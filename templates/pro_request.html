@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>My Pro Request — AHSAM JARVIS</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Inter',sans-serif;margin:0;padding:0}
+body{background:linear-gradient(135deg,#0a0a1a,#12122e 55%,#1a0f2e);color:#fff;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
+.brand{font-size:22px;font-weight:800}.brand span{color:#e50914}
+header a{color:#b8b8d0;text-decoration:none;font-weight:600}
+h1{font-size:30px;font-weight:800;margin-bottom:8px}
+.sub{color:#b8b8d0;font-size:16px;line-height:1.6;margin-bottom:28px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px;margin-bottom:16px}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.st-pending{background:#f59e0b;color:#111}
+.st-approved{background:#22c55e;color:#fff}
+.st-rejected{background:#ef4444;color:#fff}
+.st-awaiting_payment{background:#3b82f6;color:#fff}
+.st-expired{background:#6b7280;color:#fff}
+.btn{display:inline-block;background:linear-gradient(90deg,#e50914,#ec4899);color:#fff;border:none;padding:12px 22px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;margin-top:14px}
+.note{color:#b8b8d0;font-size:14px;line-height:1.7;margin-top:14px}
+footer{margin-top:36px;text-align:center;color:#8b8ba8;font-size:14px}
+footer a{color:#b8b8d0}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;color:#d4d4e0;font-size:15px}
+td:first-child{color:#8b8ba8;width:130px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">⚡ AHSAM <span>JARVIS</span></div><a href="/dashboard">← Dashboard</a></header>
+<h1>📋 My Pro Request</h1>
+<p class="sub">Aapki Pro payment requests ka status. {% if plan.is_pro %}Aapka Pro active hai{% if plan.pro_until %} — valid until <b style="color:#fff">{{ plan.pro_until.strftime('%d %b %Y') }}</b>{% endif %}.{% else %}Abhi aap Free plan par hain.{% endif %}</p>
+
+{% if requests %}
+{% for r in requests %}
+<div class="card">
+<table>
+<tr><td>Reference</td><td><b>{{ r.reference or '—' }}</b></td></tr>
+<tr><td>Status</td><td><span class="badge st-{{ r.status }}">{% if r.status == 'pending' %}Payment Check Ho Rahi Hai{% elif r.status == 'awaiting_payment' %}Payment Ka Intezar{% elif r.status == 'approved' %}Approve Ho Gaya{% elif r.status == 'rejected' %}Reject Ho Gaya{% elif r.status == 'expired' %}Expire Ho Gaya{% else %}{{ r.status }}{% endif %}</span></td></tr>
+<tr><td>Plan</td><td>{{ plans[r.plan].label if r.plan in plans else r.plan }} — Rs. {{ "{:,}".format(r.amount or 0) }}</td></tr>
+<tr><td>Method</td><td>{{ r.method }}</td></tr>
+<tr><td>Txn ID</td><td>{{ r.txn_id or '— (abhi payment nahi)' }}</td></tr>
+<tr><td>Date</td><td>{{ r.created_pkt }} (PKT)</td></tr>
+</table>
+{% if r.status == 'awaiting_payment' %}
+<p class="note">Easypaisa <b style="color:#fff">03279435416</b> par payment bhej kar transaction ID <a href="/pro" style="color:#ff4d4d">/pro page</a> par submit karein. Ye request 48 ghante mein expire ho jayegi.</p>
+{% elif r.status == 'pending' %}
+<p class="note">Payment check ho rahi hai — usually chand ghanton mein Pro activate kar diya jayega. WhatsApp par screenshot bhej dein to jaldi ho jayega.</p>
+{% elif r.status == 'approved' %}
+<p class="note">✅ Pro activate ho gaya hai — dashboard par jayein aur enjoy karein!</p>
+{% elif r.status == 'rejected' %}
+<p class="note">Ye request reject ho gayi hai. Agar payment bhej di thi to WhatsApp par rabta karein.</p>
+{% elif r.status == 'expired' %}
+<p class="note">Ye request expire ho gayi hai (48 ghante mein payment nahi mili). Nayi request <a href="/pro" style="color:#ff4d4d">/pro page</a> par bhejein.</p>
+{% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><p class="sub">Abhi tak koi Pro request nahi hai.</p><a class="btn" href="/pro">Pro Lo →</a></div>
+{% endif %}
+
+<footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a> • <a href="/refund">Refund Policy</a><br>© 2026 AHSAM JARVIS</footer>
+</div>
+</body>
+</html>

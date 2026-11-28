@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Admin — AHSAM JARVIS</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Inter',sans-serif;margin:0;padding:0}
+body{background:linear-gradient(135deg,#0a0a1a,#12122e 55%,#1a0f2e);color:#fff;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.brand{font-size:22px;font-weight:800}.brand span{color:#e50914}
+header a{color:#b8b8d0;text-decoration:none;font-weight:600}
+h1{font-size:30px;font-weight:800;margin-bottom:20px}
+h2{font-size:20px;margin:28px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:10px}
+.stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px}
+.stat .n{font-size:28px;font-weight:800}
+.stat .l{color:#b8b8d0;font-size:14px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+th{color:#8b8ba8;font-size:13px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.st-pending{background:#f59e0b;color:#111}
+.st-approved{background:#22c55e;color:#fff}
+.st-rejected{background:#ef4444;color:#fff}
+.st-awaiting_payment{background:#3b82f6;color:#fff}
+.st-expired{background:#6b7280;color:#fff}
+.btn{display:inline-block;background:linear-gradient(90deg,#e50914,#ec4899);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px}
+input,textarea{width:100%;padding:10px;background:#18181b;border:1px solid #3f3f46;border-radius:8px;color:#fff;font-size:14px;margin:6px 0;outline:none}
+.flash{padding:12px 16px;border-radius:10px;margin-bottom:16px;font-weight:600}
+.flash.success{background:rgba(34,197,94,.15);border:1px solid #22c55e}
+.flash.error{background:rgba(239,68,68,.15);border:1px solid #ef4444}
+.note{color:#b8b8d0;font-size:14px;line-height:1.7}
+.dup{color:#f59e0b;font-weight:700}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">⚡ AHSAM <span>JARVIS</span> — Admin</div><div><a href="/admin/analytics" style="margin-right:16px">📊 Traffic Analytics</a><a href="/dashboard">← Dashboard</a></div></header>
+<h1>🛡️ Admin Dashboard</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% endwith %}
+
+<div class="stats">
+<div class="stat"><div class="n">{{ signup_total }}</div><div class="l">Total users ({{ signups_7d }} naye / 7 din)</div></div>
+<div class="stat"><div class="n">{{ pro_count }}</div><div class="l">Active Pro users</div></div>
+<div class="stat"><div class="n">{{ pending_count }}</div><div class="l">⏳ Pending requests</div></div>
+<div class="stat"><div class="n">Rs. {{ "{:,}".format(revenue_total) }}</div><div class="l">Revenue ({{ revenue_count }} approved)</div></div>
+<div class="stat"><div class="n">{% for s, n in requests_by_status.items() %}{{ s }}: {{ n }}{% if not loop.last %} • {% endif %}{% endfor %}</div><div class="l">Requests by status</div></div>
+</div>
+
+<h2>⏳ Request Queue (pending + awaiting payment)</h2>
+<div class="card scroll">
+{% set open_reqs = requests | selectattr('status', 'in', ['pending', 'awaiting_payment']) | list %}
+{% if open_reqs %}
+<table>
+<tr><th>Ref</th><th>Email</th><th>Plan</th><th>Amount</th><th>Txn ID</th><th>Status</th><th>Age</th><th>Created</th><th>Action</th></tr>
+{% for r in open_reqs %}
+<tr>
+<td>{{ r.reference or '—' }}</td>
+<td>{{ r.email }}{% if r.is_duplicate %} <span class="dup">⚠️ duplicate payment (Pro user)</span>{% endif %}</td>
+<td>{{ plans[r.plan].label if r.plan in plans else r.plan }}</td>
+<td>Rs. {{ "{:,}".format(r.amount or 0) }}</td>
+<td>{{ r.txn_id or '—' }}</td>
+<td><span class="badge st-{{ r.status }}">{{ r.status }}</span></td>
+<td>{{ r.age }}</td>
+<td>{{ r.created_pkt }}</td>
+<td>
+{% if r.status == 'pending' %}
+<form method="POST" action="/admin/approve" style="display:inline" onsubmit="return confirm('{{ r.email }} ki request APPROVE kar dein? (Rs. {{ "{:,}".format(r.amount or 0) }})')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="request_id" value="{{ r.id }}"><button class="btn btn-sm" type="submit">✅ Approve</button></form>
+<form method="POST" action="/admin/reject" style="display:inline" onsubmit="return confirm('{{ r.email }} ki request REJECT kar dein?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="request_id" value="{{ r.id }}"><button class="btn btn-ghost btn-sm" type="submit">❌ Reject</button></form>
+{% else %}
+<span class="note">Payment ka intezar (48h mein expire)</span>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Koi open request nahi hai. 🎉</p>
+{% endif %}
+</div>
+
+<h2>⭐ Pro Users (expiry ke saath)</h2>
+<div class="card scroll">
+{% if pro_users %}
+<table>
+<tr><th>Email</th><th>Name</th><th>Plan</th><th>Paid</th><th>Valid Until</th><th>Action</th></tr>
+{% for u in pro_users %}
+<tr>
+<td>{{ u.email }}</td><td>{{ u.name }}</td>
+<td>{{ plans[u.plan].label if u.plan in plans else (u.plan or '—') }}</td>
+<td>Rs. {{ "{:,}".format(u.amount_paid or 0) }}</td>
+<td>{{ u.pro_until_pkt }}</td>
+<td><form method="POST" action="/admin/revoke" style="display:inline" onsubmit="return confirm('{{ u.email }} ka Pro khatam kar dein?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="email" value="{{ u.email }}"><button class="btn btn-danger btn-sm" type="submit">Revoke</button></form></td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Koi active Pro user nahi hai.</p>
+{% endif %}
+</div>
+
+<h2>👥 All Users ({{ users | length }} / kul {{ signup_total }})</h2>
+<form method="GET" action="/admin" style="margin:8px 0 14px;display:flex;gap:8px"><input type="text" name="q" value="{{ search_q or '' }}" placeholder="Email ya naam se dhoondein..." style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #3f3f46;background:#18181b;color:#fff"><button class="btn btn-sm" type="submit">Dhoondein</button>{% if search_q %}<a class="btn btn-ghost btn-sm" href="/admin">Saaf Karein</a>{% endif %}</form>
+<div class="card scroll" style="max-height:420px;overflow-y:auto">
+<table>
+<tr><th>Email</th><th>Name</th><th>Joined</th><th>Pro?</th><th>Pro Until</th><th>Trial Until</th></tr>
+{% for u in users %}
+<tr>
+<td>{{ u.email }}</td><td>{{ u.name }}</td><td>{{ u.joined_pkt }}</td>
+<td>{% if u.is_pro %}⭐{% else %}—{% endif %}</td>
+<td>{{ u.pro_until_pkt }}</td><td>{{ u.trial_until or '—' }}</td>
+</tr>
+{% endfor %}
+</table>
+{% if not search_q and users|length == 200 %}<p class="note">Pehle 200 users dikhaye ja rahe hain — kisi ko dhoondne ke liye upar search karein.</p>{% endif %}
+</div>
+
+<h2>📣 Broadcast Email</h2>
+<div class="card">
+<form method="POST" action="/admin/broadcast">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="text" name="subject" placeholder="Subject" maxlength="150" required>
+<textarea name="message" rows="4" placeholder="Message..." maxlength="5000" required></textarea>
+<select name="audience" style="width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#18181b;color:#fff;margin-bottom:12px"><option value="all">Sab users</option><option value="pro">Sirf Pro users</option><option value="free">Sirf Free users</option></select>
+<button class="btn" type="submit">Broadcast Bhejein</button>
+</form>
+<p class="note">Note: sirf 3 broadcasts / ghanta. Email SMTP se jata hai — SMTP set nahi ho to fail hoga. Broadcast background mein bhejta hai — result audit log mein aayega.</p>
+</div>
+
+<h2>📜 Recent Activity (audit log)</h2>
+<div class="card scroll" style="max-height:320px;overflow-y:auto">
+{% if audit_rows %}
+<table>
+<tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr>
+{% for a in audit_rows %}
+<tr><td>{{ a.created_pkt }}</td><td>{{ a.actor }}</td><td>{{ a.action }}</td><td>{{ a.target }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Abhi koi audit entry nahi hai.</p>
+{% endif %}
+</div>
+
+<h2>📋 All Requests (recent 200)</h2>
+<div class="card scroll" style="max-height:420px;overflow-y:auto">
+<table>
+<tr><th>Ref</th><th>Email</th><th>Plan</th><th>Txn ID</th><th>Status</th><th>Created</th></tr>
+{% for r in requests %}
+<tr><td>{{ r.reference or '—' }}</td><td>{{ r.email }}</td><td>{{ plans[r.plan].label if r.plan in plans else (r.plan or '—') }}</td><td>{{ r.txn_id or '—' }}</td><td><span class="badge st-{{ r.status }}">{{ r.status }}</span></td><td>{{ r.created_pkt }}</td></tr>
+{% endfor %}
+</table>
+</div>
+<p class="note">CLI fallback bhi hai: <code>python3 approve_pro.py --list</code> / <code>--list-pro</code> / <code>--approve email --plan monthly</code> / <code>--revoke email</code>. Backup: <code>python3 backup_db.py</code></p>
+</div>
+</body>
+</html>

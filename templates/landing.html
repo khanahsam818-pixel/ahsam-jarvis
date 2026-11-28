@@ -9,12 +9,14 @@
 <meta name="robots" content="index, follow">
 <meta name="google-site-verification" content="qiCwo7Af50T8TxrZtKlJzhmT_amwunNwC68bYncDc40" />
 <link rel="canonical" href="https://Ahsamkhan.pythonanywhere.com/">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta property="og:title" content="AHSAM JARVIS — Grow Your YouTube Channel">
 <meta property="og:description" content="Analyze any channel, get viral ideas, scripts, thumbnails and a 7-day plan — free to try, no card needed.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://Ahsamkhan.pythonanywhere.com/">
+<meta property="og:image" content="https://Ahsamkhan.pythonanywhere.com/static/og-image.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AHSAM JARVIS","applicationCategory":"MultimediaApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"},"description":"Free YouTube creator toolkit: channel analyzer, viral ideas, script writer, SEO, thumbnails, planner and voiceover."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AHSAM JARVIS","applicationCategory":"MultimediaApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"PKR"},{"@type":"Offer","name":"Pro Monthly","price":"10000","priceCurrency":"PKR"},{"@type":"Offer","name":"Pro 6 Month","price":"57000","priceCurrency":"PKR"},{"@type":"Offer","name":"Pro 1 Year","price":"111600","priceCurrency":"PKR"}],"description":"Free YouTube creator toolkit: channel analyzer, viral ideas, script writer, SEO, thumbnails, planner and voiceover."}
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -63,13 +65,15 @@ th{background:rgba(124,58,237,.2)}
 footer{border-top:1px solid rgba(255,255,255,.09);padding:28px 0 40px;color:#8b8ba8;font-size:14px;text-align:center}
 footer a{color:#b8b8d0}
 @media(max-width:640px){.hero{padding-top:44px}section{padding:40px 0}}
+.notice-banner{max-width:1080px;margin:14px auto 0;padding:12px 18px;border-radius:12px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fde68a;text-align:center;font-size:15px}
 </style>
 </head>
 <body>
 <header><div class="nav">
 <a class="brand" href="/"><span class="logo">⚡</span> AHSAM JARVIS</a>
-<div>{% if logged_in %}<a class="btn" href="/dashboard">Open Dashboard →</a> <a class="btn ghost" href="/logout">Logout</a>{% else %}<a class="btn ghost" href="/login">Login</a> <a class="btn" href="/signup">Free Try Karo</a>{% endif %}</div>
+<div>{% if logged_in %}<a class="btn" href="/dashboard">Open Dashboard →</a> <form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn ghost" type="submit" style="cursor:pointer">Logout</button></form>{% else %}<a class="btn ghost" href="/login">Login</a> <a class="btn" href="/signup">Free Try Karo</a>{% endif %}</div>
 </div></header>
+{% if site_notice %}<div class="notice-banner">{{ site_notice }}</div>{% endif %}
 
 <div class="wrap">
 <div class="hero">
@@ -80,7 +84,7 @@ footer a{color:#b8b8d0}
 
 <div class="demo">
 <h3>🔍 Free demo — bina login ke try karo</h3>
-<p>Apna ya kisi bhi public channel ka naam likho — score aur top videos dekho. Bina login roz 3 free. Free account se roz 10. Save karne ke liye free account banao.</p>
+<p>Apna ya kisi bhi public channel ka naam likho — score aur top videos dekho. Bina login roz 3 free. Free account se roz 10 AI uses (sab tools mila kar). Save karne ke liye free account banao.</p>
 <form id="demoForm"><input id="demoChannel" placeholder="Channel ka naam ya @handle likhein" required><button type="submit">Analyze Karo</button></form>
 <div id="demoResult">Tip: ye demo sirf dekhne ke liye hai — poora report, AI analysis aur save karna free account mein milta hai.</div>
 <p style="margin-top:10px;font-size:14px"><a href="/tools/analyzer" style="color:#a78bfa">Poora free Analyzer tool kholo →</a></p>
@@ -89,7 +93,7 @@ footer a{color:#b8b8d0}
 
 <section id="tools">
 <h2>Har tool, ek jagah</h2>
-<p class="sub">VidIQ jaisa data, ElevenLabs jaisi voice — lekin Roman Urdu mein aur Pakistan ke creators ke liye.</p>
+<p class="sub">VidIQ jaisa data, AI voice — lekin Roman Urdu mein aur Pakistan ke creators ke liye.</p>
 <div class="grid">
 <div class="card"><div class="ico">📊</div><h3>Channel Analyzer</h3><p>Subs, views, Growth Score 0–100, Top 5 videos, strengths / weaknesses, best upload day.</p><p><a href="/tools/analyzer" style="color:#a78bfa">Free try karein →</a></p></div>
 <div class="card"><div class="ico">💡</div><h3>Research &amp; Ideas</h3><p>Kisi bhi niche ke 10 viral titles — har ek ke saath hook aur thumbnail text.</p></div>
@@ -97,7 +101,7 @@ footer a{color:#b8b8d0}
 <div class="card"><div class="ico">🖼️</div><h3>Thumbnail Studio</h3><p>Title se 4 thumbnail styles ke ready AI prompts — overlay text aur colors ke saath.</p><p><a href="/tools/thumbnail" style="color:#a78bfa">Free try karein →</a></p></div>
 <div class="card"><div class="ico">🎯</div><h3>Hook &amp; Title Lab</h3><p>10 hooks + 10 titles, har title ka CTR score — jo click khaye, woh chuno.</p><p><a href="/tools/titles" style="color:#a78bfa">Free try karein →</a></p></div>
 <div class="card"><div class="ico">📅</div><h3>7-Day Planner</h3><p>Poora hafta plan: din, title, Short ya Long — roz sochna nahi padega.</p></div>
-<div class="card"><div class="ico">🎙️</div><h3>Voiceover Studio</h3><p>Urdu / English voiceover banao — apni script ko audio mein suno.</p></div>
+<div class="card"><div class="ico">🎙️</div><h3>Voiceover Studio <span style="font-size:13px;color:#f59e0b">• Pro</span></h3><p>Urdu / English voiceover banao — apni script ko audio mein suno. (Pro feature)</p></div>
 <div class="card"><div class="ico">✅</div><h3>Content Checker</h3><p>Truth check, copyright risk aur SEO score — upload se pehle sab theek hai ya nahi.</p></div>
 <div class="card"><div class="ico">📈</div><h3>Google Trends</h3><p>Kya trending hai, Pakistan mein aur duniya mein — live chart aur related queries.</p></div>
 </div>
@@ -117,21 +121,25 @@ footer a{color:#b8b8d0}
 <h2>Free vs Pro</h2>
 <p class="sub">Pehle free use karo — pasand aaye to Pro lo. Card pehle se nahi mangte.</p>
 <table>
-<tr><th>Feature</th><th>Free</th><th>Pro — Rs. 499/month</th></tr>
-<tr><td>Channel analyze</td><td>Roz 10</td><td>Unlimited</td></tr>
-<tr><td>Viral ideas</td><td>Roz 10</td><td>Unlimited</td></tr>
-<tr><td>Script, SEO, thumbnails</td><td>Roz 10</td><td>Unlimited</td></tr>
+<tr><th>Feature</th><th>Free</th><th>Pro — Rs. 10,000/month</th></tr>
+<tr><td>AI uses (sab tools mila kar)</td><td>Roz 10</td><td>Unlimited</td></tr>
+<tr><td>Channel analyze, ideas, script, SEO</td><td>Roz 10 total</td><td>Unlimited</td></tr>
+<tr><td>Voiceover Studio</td><td>—</td><td>✓ Unlimited</td></tr>
+<tr><td>Editor Plan download</td><td>—</td><td>✓</td></tr>
+<tr><td>AI Chat coach</td><td>—</td><td>✓</td></tr>
+<tr><td>7-day planner</td><td>✓</td><td>✓</td></tr>
 <tr><td>My Library (apna data save)</td><td>✓</td><td>✓</td></tr>
-<tr><td>7-day planner + AI Chat coach</td><td>Roz 10</td><td>✓</td></tr>
 </table>
-<p style="text-align:center;margin-top:16px"><a class="btn" href="/pro">Pro Lo — Rs. 499/month →</a></p>
-<p style="text-align:center;color:#8b8ba8;font-size:14px;margin-top:10px">Easypaisa se pay karein — Rs. 499/month. Refund policy: <a href="/refund" style="color:#b8b8d0">7-day refund</a>.</p>
+<p style="text-align:center;color:#8b8ba8;font-size:14px;margin-top:12px">Naye users ko 7 din ka free Pro trial bhi milta hai — signup ke baad automatic.</p>
+<p style="text-align:center;margin-top:16px"><a class="btn" href="/pro">Pro Lo — Rs. 10,000/month →</a></p>
+<p style="text-align:center;color:#8b8ba8;font-size:14px;margin-top:10px">Easypaisa se pay karein — Monthly Rs. 10,000, 6-month Rs. 57,000 (5% off), 1-year Rs. 111,600 (7% off). Refund policy: <a href="/refund" style="color:#b8b8d0">7-day refund</a>.</p>
 </section>
 
 <section class="faq">
 <h2>Aksar poochhe gaye sawal</h2>
 <p class="sub">Jo bhi beginner poochta hai, wohi yahan hai.</p>
-<details><summary>Kya ye free hai?</summary><p>Haan — bina login ke roz 3 analyze free hain, bina card ke. Free account se roz 10 analyze aur 10 ideas. Save karne ke liye sirf free account banao.</p></details>
+<details><summary>Kya ye free hai?</summary><p>Haan — bina login ke roz 3 analyze free hain, bina card ke. Free account se roz 10 AI uses milte hain (sab tools mila kar). Naye users ko 7 din ka free Pro trial bhi milta hai. Save karne ke liye sirf free account banao.</p></details>
+<details><summary>Pro mein kya extra milta hai?</summary><p>Sab kuch unlimited — plus Voiceover Studio (Urdu/English AI voice), Editor Plan download aur AI Chat coach, jo sirf Pro ke liye hain. Monthly Rs. 10,000, 6-month Rs. 57,000 (5% off), 1-year Rs. 111,600 (7% off). Payment Easypaisa se manual hoti hai.</p></details>
 <details><summary>Mera data safe hai?</summary><p>Haan — jo save karte ho, sirf tumhara hota hai. Doosra user tumhara data dekh ya delete nahi kar sakta. Koi demo ya kisi aur ka data nahi dikhaya jata.</p></details>
 <details><summary>Mobile par chalega?</summary><p>Haan — poora dashboard mobile par chalta hai, buttons aur tables mobile ke liye banaye gaye hain.</p></details>
 <details><summary>Roman Urdu mein hai?</summary><p>Haan — errors, guides aur AI coach Roman Urdu mein hain, taake beginner ko bhi sab samajh aaye.</p></details>

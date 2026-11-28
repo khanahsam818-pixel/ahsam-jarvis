@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<title>Traffic Analytics — Admin — AHSAM JARVIS</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Inter',sans-serif;margin:0;padding:0}
+body{background:linear-gradient(135deg,#0a0a1a,#12122e 55%,#1a0f2e);color:#fff;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.brand{font-size:22px;font-weight:800}.brand span{color:#e50914}
+header a{color:#b8b8d0;text-decoration:none;font-weight:600}
+h1{font-size:30px;font-weight:800;margin-bottom:20px}
+h2{font-size:20px;margin:28px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:10px}
+.stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px}
+.stat .n{font-size:28px;font-weight:800}
+.stat .l{color:#b8b8d0;font-size:14px}
+.stat .s{color:#b8b8d0;font-size:13px;margin-top:4px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;margin-bottom:14px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+th{color:#8b8ba8;font-size:13px}
+.note{color:#b8b8d0;font-size:14px;line-height:1.7}
+.warn{background:rgba(245,158,11,.12);border:1px solid #f59e0b;border-radius:14px;padding:16px;margin-bottom:14px;color:#fde68a;font-size:14px;line-height:1.7}
+.scroll{overflow-x:auto}
+.bar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e50914,#ec4899)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">⚡ AHSAM <span>JARVIS</span> — Analytics</div><a href="/admin">← Admin Dashboard</a></header>
+<h1>📊 Traffic Analytics</h1>
+<p class="note">Har page view log hota hai (page, IP, device, country). Times PKT mein dikhte hain.</p>
+
+<h2>👥 Users</h2>
+<div class="stats">
+<div class="stat"><div class="n">{{ stats.users_total }}</div><div class="l">Total registered users</div><div class="s">Aaj: {{ stats.signups_today }} • 7 din: {{ stats.signups_7d }} • 30 din: {{ stats.signups_30d }}</div></div>
+<div class="stat"><div class="n">{{ stats.views_all }}</div><div class="l">Total page views</div><div class="s">Aaj: {{ stats.views_today }} • 7 din: {{ stats.views_7d }} • 30 din: {{ stats.views_30d }}</div></div>
+<div class="stat"><div class="n">{{ stats.uniq_all }}</div><div class="l">Unique visitors (IP)</div><div class="s">Aaj: {{ stats.uniq_today }} • 7 din: {{ stats.uniq_7d }} • 30 din: {{ stats.uniq_30d }}</div></div>
+</div>
+
+<h2>🔥 Top Pages</h2>
+<div class="card scroll">
+{% if top_pages %}
+<table>
+<tr><th>Page</th><th>Views</th><th>%</th><th></th></tr>
+{% for p in top_pages %}
+<tr><td>{{ p.k }}</td><td>{{ p.n }}</td><td>{{ p.pct }}%</td><td><div class="bar"><i style="width:{{ p.pct }}%"></i></div></td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Abhi koi visit log nahi hui.</p>
+{% endif %}
+</div>
+
+<div class="split">
+<div class="card">
+<h2 style="margin-top:0">📱 Device</h2>
+{% if device_split %}
+<table>
+<tr><th>Device</th><th>Views</th><th>%</th></tr>
+{% for d in device_split %}
+<tr><td>{{ d.k }}</td><td>{{ d.n }}</td><td>{{ d.pct }}%</td></tr>
+{% endfor %}
+</table>
+{% else %}<p class="note">Koi data nahi.</p>{% endif %}
+</div>
+<div class="card">
+<h2 style="margin-top:0">🌐 Browser</h2>
+{% if browser_split %}
+<table>
+<tr><th>Browser</th><th>Views</th><th>%</th></tr>
+{% for b in browser_split %}
+<tr><td>{{ b.k }}</td><td>{{ b.n }}</td><td>{{ b.pct }}%</td></tr>
+{% endfor %}
+</table>
+{% else %}<p class="note">Koi data nahi.</p>{% endif %}
+</div>
+<div class="card">
+<h2 style="margin-top:0">💻 Operating System</h2>
+{% if os_split %}
+<table>
+<tr><th>OS</th><th>Views</th><th>%</th></tr>
+{% for o in os_split %}
+<tr><td>{{ o.k }}</td><td>{{ o.n }}</td><td>{{ o.pct }}%</td></tr>
+{% endfor %}
+</table>
+{% else %}<p class="note">Koi data nahi.</p>{% endif %}
+</div>
+</div>
+
+<h2>🌍 Countries (Top 10)</h2>
+{% if unknown_pct >= 30 %}
+<div class="warn">⚠️ {{ unknown_pct }}% visits ki location 'Unknown' hai. Free hosting par ip-api.com ki lookup aksar block hoti hai ya rate-limit hoti hai — is liye country nahi milti. Behtar location ke liye app folder mein <code>GeoLite2-Country.mmdb</code> file rakhein (MaxMind se free download, <code>geoip2</code> install karein) — phir location local lookup se milegi, bina kisi network call ke. (Deploy Checklist mein tareeqa likha hai.)</div>
+{% endif %}
+<div class="card scroll">
+{% if countries %}
+<table>
+<tr><th>Country</th><th>Top City</th><th>Views</th><th>%</th></tr>
+{% for c in countries %}
+<tr><td>{{ c.country }}</td><td>{{ c.top_city }}</td><td>{{ c.n }}</td><td>{{ c.pct }}%</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Koi data nahi.</p>
+{% endif %}
+</div>
+
+<h2>🕒 Recent Visits (latest 50 — PKT time)</h2>
+<div class="card scroll" style="max-height:480px;overflow-y:auto">
+{% if recent %}
+<table>
+<tr><th>Time (PKT)</th><th>Page</th><th>Location</th><th>Device</th><th>Browser</th><th>OS</th><th>User</th></tr>
+{% for v in recent %}
+<tr>
+<td>{{ v.ts_pkt }}</td><td>{{ v.path }}</td><td>{{ v.place }}</td>
+<td>{{ v.device }}</td><td>{{ v.browser }}</td><td>{{ v.os }}</td>
+<td>{{ v.email or 'guest' }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p class="note">Abhi koi visit log nahi hui.</p>
+{% endif %}
+</div>
+<p class="note">Note: location sirf country/city level par hoti hai — kisi visitor ki pehchan (naam, exact address) is se nahi milti. Privacy Policy §1 mein visit logging likhi hai.</p>
+</div>
+</body>
+</html>

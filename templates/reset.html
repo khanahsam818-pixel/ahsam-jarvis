@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <title>Reset Password - AHSAM JARVIS</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}body{display:flex;min-height:100vh;background:#000;color:#fff;justify-content:center;align-items:center}.box{width:100%;max-width:420px;background:#111116;border:1px solid #27272a;border-radius:16px;padding:36px}h1{font-size:26px;margin-bottom:10px}p{color:#a1a1aa;font-size:14px;margin-bottom:20px}label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}input{width:100%;padding:13px;background:#18181b;border:1px solid #27272a;border-radius:8px;color:#fff;font-size:15px;margin-bottom:14px}button{width:100%;padding:13px;background:#e50914;border:none;border-radius:8px;color:#fff;font-weight:600;cursor:pointer}.alert{padding:12px;border-radius:8px;margin-bottom:16px;font-size:14px;text-align:center}.alert.success{background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.3)}.alert.error{background:rgba(229,9,20,.1);color:#ff6b6b;border:1px solid rgba(229,9,20,.3)}</style>
-</head><body><div class="box"><h1>Reset password</h1><p>Enter the OTP and your new password.</p>
+</head><body><div class="box"><h1>Password reset karein</h1><p>OTP aur naya password likhein.</p>
 {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
-<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>6-digit OTP</label><input type="text" name="otp" required maxlength="6"><label>New password</label><input type="password" name="password" required minlength="8" placeholder="8+ chars, 1 uppercase, 1 number"><button type="submit">Reset Password</button></form>
-<a href="/signup" style="display:block;text-align:center;margin-top:16px;color:#a1a1aa;font-size:14px;text-decoration:none">Back to signup</a>
+<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>6-digit OTP</label><input type="text" name="otp" required maxlength="6" inputmode="numeric" autocomplete="one-time-code"><label>Naya password</label><input type="password" name="password" required minlength="8" placeholder="8+ characters, 1 bara harf, 1 number"><button type="submit">Password Reset Karein</button></form>
+<a href="/login" style="display:block;text-align:center;margin-top:16px;color:#a1a1aa;font-size:14px;text-decoration:none">Login par wapas jayein</a>
+<a href="/forgot" style="display:block;text-align:center;margin-top:10px;color:#a1a1aa;font-size:14px;text-decoration:none">OTP nahi aaya? Dobara bhejein</a>
 </div></body></html>

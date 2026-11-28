@@ -1,10 +1,54 @@
 """
-AHSAM JARVIS PRO v6.5 - Security-Hardened Creator Suite
+AHSAM JARVIS PRO v6.7 - Security-Hardened Creator Suite
 Flask + SQLite (PythonAnywhere live) / PostgreSQL (optional, DATABASE_URL)
 
 Live: https://Ahsamkhan.pythonanywhere.com (PythonAnywhere free, SQLite).
 Deploy: zip upload -> Files tab -> unzip -> Web tab Disable + Enable.
 Monthly: "Run until 1 month from today" click karna lazmi hai (free tier).
+
+v6.7 changes (editor/QA pass — fresh review of the whole app):
+- CRITICAL: /api/trending rate limit ulta tha (pehli 30 requests hamesha 429)
+  — dashboard trending kabhi load nahi hota tha. Theek kiya.
+- Free usage ab sirf kamyab AI call par count hota hai (pehle fail/down call
+  bhi 10 mein se ek kha jati thi); key checks limit se pehle hote hain.
+- Renewal: Pro renew karne par baaki din zaya nahi hote (purani expiry se extend).
+- /pro/request logged-out user ko JSON 401 nahi, /login par bhejta hai.
+- Analytics "aaj/7d/30d" PKT day par (pehle UTC tha); free budget bhi PKT
+  midnight par reset. Admin visits + bots analytics mein count nahi hote.
+- Rate limits DB-backed (2 workers mein shared); data retention 90 din
+  (visits/geo/usage) + audit 180 din; owner alert sab admins ko; broadcast
+  background thread + audience (all/Pro/free); verify-OTP resume flow;
+  account delete par visits email anonymize; txn ID pending request par
+  update ho sakta hai; per-request plan cache; static par DB query nahi.
+- User-facing errors mein .env/key detail nahi (AI abhi available nahi hai).
+- Auth pages Roman Urdu; login/signup values preserve; password meter fix;
+  logout POST-only; admin search + COUNT total + PKT dates + confirm dialogs;
+  robots.txt mein auth/admin disallow; SITE_NOTICE banner (terms §8).
+
+v6.6 changes (audit fixes — revenue leak, Pro value, payments, trust):
+- Pro expiry: pro_until/plan/amount_paid; is_pro_user() ab expiry check karta
+  hai (paid Pro ya 7-day trial). Purane is_pro=1 users ko 30 din ki grace.
+- 7-day free Pro trial: sirf naye signups ke liye, dashboard mein countdown,
+  khatam hote hi auto Free.
+- Server-side usage: user_usage table — free users ko roz 10 TOTAL AI uses
+  (19 tools x 10 nahi). Logout/login se limit reset nahi hoti (chat_history
+  ab bhi login par clear hoti hai — v6.5 privacy fix barkarar).
+- Pro-only features: Voiceover Studio, Editor Plan download, AI Chat coach.
+- 3-plan pricing: Monthly Rs. 10,000 / 6-month Rs. 57,000 (5% off) /
+  1-year Rs. 111,600 (7% off). txn ID numeric 9-12 digits + unique.
+- Admin dashboard /admin (ADMIN_EMAILS env var) + approve_pro.py CLI fallback
+  (--list-pro, --revoke). Owner ko har nayi Pro request par email.
+- Stripe dead button hataya (webhook code dormant hai). "My Pro request"
+  status page + reference number + user emails.
+- Security: forgot-password OTP server-side (pending_resets), session_version
+  (password reset par purani sessions khatam), resend-OTP send-then-update,
+  audit_log table, href contexts mein escAttr().
+- Account tab: email, plan, expiry, renew, change password, logout-all,
+  data export, delete account. Daily backup script (backup_db.py).
+- Visitor analytics: visits table (page, IP, country/city, device/browser/OS)
+  + /admin/analytics — views, unique visitors, top pages, device/browser/OS
+  aur country splits, recent visits (PKT time). Geo: GeoLite2 file ho to local,
+  warna ip-api.com (background thread, 30-day cache); fail ho to 'Unknown'.
 
 v6.5 changes (chat privacy + voiceover 429 + mobile fixes):
 - Login par pichle account ka chat history + free-usage counters clear hote
@@ -54,10 +98,13 @@ import json
 import sqlite3
 import secrets
 import smtplib
+import threading
+import ipaddress
+import urllib.request
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response, g
 from werkzeug.security import generate_password_hash, check_password_hash
 
 try:
@@ -113,7 +160,25 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
 @app.before_request
 def _make_session_permanent():
+    # v6.7: static files par session/DB check nahi — har CSS/JS/image request
+    # par DB query bekaar thi.
+    if (request.path or "").startswith("/static/"):
+        return
     session.permanent = True
+    # v6.6 (S2): password reset par session_version bump hoti hai — purani
+    # sessions (kisi aur device/browser ki) turant khatam ho jati hain.
+    email = session.get("email")
+    if email and "session_version" in session:
+        try:
+            conn = get_db()
+            try:
+                row = conn.execute("SELECT session_version FROM users WHERE email=?", (email,)).fetchone()
+            finally:
+                conn.close()
+            if not row or int(row["session_version"] or 1) != int(session.get("session_version") or 1):
+                session.clear()
+        except Exception:
+            pass
 
 
 @app.after_request
@@ -142,6 +207,41 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 STRIPE_CONFIGURED = bool(stripe is not None and STRIPE_SECRET_KEY and STRIPE_PRICE_ID)
 if stripe is not None and STRIPE_SECRET_KEY:
     stripe.api_key = STRIPE_SECRET_KEY
+
+# ---------- v6.6: Plans + pricing (single source of truth) ----------
+# Monthly Rs. 10,000; 6-month 5% off = Rs. 57,000; 1-year 7% off = Rs. 111,600.
+PLANS = {
+    "monthly": {"label": "Monthly", "price": 10000, "days": 30},
+    "six_month": {"label": "6 Month", "price": 57000, "days": 180},
+    "yearly": {"label": "1 Year", "price": 111600, "days": 365},
+}
+FREE_DAILY_LIMIT = 10  # free users: roz 10 TOTAL AI uses (sab tools mila kar)
+TRIAL_DAYS = 7         # naye signups ko 7 din ka free Pro trial
+
+# v6.7: Easypaisa payment details — single source of truth (template + API
+# messages dono yahin se aate hain, number kahin hardcode nahi).
+EASYPAISA_NUMBER = "03279435416"
+EASYPAISA_NAME = "Muhammad Ahsam"
+# v6.7: saare "aaj" / day boundaries PKT (UTC+5) mein — server UTC par hai.
+PKT_OFFSET = timedelta(hours=5)
+# v6.7: terms §8 notice — env var set ho to landing + dashboard par banner.
+SITE_NOTICE = os.getenv("SITE_NOTICE", "").strip()
+
+def _admin_emails():
+    """ADMIN_EMAILS env var (comma-separated). Unset ho to koi admin nahi."""
+    return {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+
+def is_admin_email(email):
+    return bool(email) and email.strip().lower() in _admin_emails()
+
+def is_admin():
+    return is_admin_email(session.get("email", ""))
+
+def _plan_expiry(plan_key, start=None):
+    """Plan ki expiry date (datetime) — start + plan days."""
+    start = start or datetime.now()
+    days = PLANS.get(plan_key, PLANS["monthly"])["days"]
+    return start + timedelta(days=days)
 
 # ---------- Helpers ----------
 
@@ -179,7 +279,7 @@ class _Conn:
             pg_sql = sql.replace("?", "%s")
             returning_id = False
             low = sql.strip().upper()
-            if low.startswith("INSERT INTO SAVED_ITEMS") or low.startswith("INSERT INTO PRO_REQUESTS"):
+            if low.startswith("INSERT INTO SAVED_ITEMS") or low.startswith("INSERT INTO PRO_REQUESTS") or low.startswith("INSERT INTO VISITS"):
                 if "RETURNING" not in low:
                     pg_sql = pg_sql + " RETURNING id"
                     returning_id = True
@@ -241,19 +341,100 @@ def init_db():
         conn.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 1")
     if "is_pro" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN is_pro INTEGER DEFAULT 0")
+    # v6.6: Pro expiry + plan + trial + session versioning.
+    if "pro_until" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN pro_until TEXT")
+    if "plan" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN plan TEXT")
+    if "amount_paid" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN amount_paid INTEGER DEFAULT 0")
+    if "trial_until" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN trial_until TEXT")
+    if "session_version" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER DEFAULT 1")
+    if "stripe_subscription_id" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN stripe_subscription_id TEXT")
+    if "stripe_customer_id" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN stripe_customer_id TEXT")
     conn.execute(f'''CREATE TABLE IF NOT EXISTS saved_items
                  ({id_def}, email TEXT, kind TEXT,
                   title TEXT, content TEXT, created_at TEXT)''')
     conn.execute(f'''CREATE TABLE IF NOT EXISTS pro_requests
                  ({id_def}, email TEXT, method TEXT, txn_id TEXT,
                   status TEXT DEFAULT 'pending', created_at TEXT)''')
+    pr_cols = _table_columns(conn, "pro_requests")
+    if "plan" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN plan TEXT")
+    if "amount" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN amount INTEGER DEFAULT 0")
+    if "reference" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN reference TEXT")
+    if "approved_at" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN approved_at TEXT")
+    if "approved_by" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN approved_by TEXT")
+    if "is_duplicate" not in pr_cols:
+        conn.execute("ALTER TABLE pro_requests ADD COLUMN is_duplicate INTEGER DEFAULT 0")
+    # v6.6: ek hi txn ID do dafa use nahi ho sakti (sirf open/approved rows par).
+    try:
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_pro_requests_txn "
+                     "ON pro_requests(txn_id) WHERE txn_id IS NOT NULL AND txn_id <> '' "
+                     "AND status IN ('pending','approved')")
+    except Exception as e:
+        print(f"txn unique index nahi bana ({e}) - duplicate check code se hoga.")
     # v6.3 (C2): signup OTP + password hash server-side - session cookie mein
     # plaintext password ya OTP kabhi nahi rehta.
     conn.execute('''CREATE TABLE IF NOT EXISTS pending_signups
                  (email TEXT PRIMARY KEY, name TEXT, password_hash TEXT,
                   otp TEXT, expires TEXT, attempts INTEGER DEFAULT 0,
                   ip_address TEXT, created_at TEXT)''')
+    # v6.6: forgot-password OTP bhi server-side (pending_resets) - session
+    # cookie mein OTP kabhi nahi (S1). Server-side server-side attempts.
+    conn.execute('''CREATE TABLE IF NOT EXISTS pending_resets
+                 (email TEXT PRIMARY KEY, otp TEXT, expires TEXT,
+                  attempts INTEGER DEFAULT 0, created_at TEXT)''')
+    # v6.6: server-side usage — free users ko roz 10 TOTAL AI uses.
+    # kind='total' = shared budget (kind column future per-kind stats ke liye).
+    conn.execute('''CREATE TABLE IF NOT EXISTS user_usage
+                 (email TEXT, kind TEXT, date TEXT, count INTEGER DEFAULT 0,
+                  PRIMARY KEY (email, kind, date))''')
+    # v6.6: audit log — approvals, resets, admin actions ka record.
+    conn.execute(f'''CREATE TABLE IF NOT EXISTS audit_log
+                 ({id_def}, actor TEXT, action TEXT, target TEXT, created_at TEXT)''')
+    # v6.6: visitor analytics — har page view ki ek row (ts UTC mein).
+    conn.execute(f'''CREATE TABLE IF NOT EXISTS visits
+                 ({id_def}, ts TEXT, path TEXT, ip TEXT, country TEXT,
+                  city TEXT, device TEXT, browser TEXT, os TEXT,
+                  email TEXT, user_agent TEXT)''')
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_visits_ts_path ON visits(ts, path)")
+    # v6.6: geo lookup cache — ek IP ki location 30 din tak dobara nahi mangi jati.
+    conn.execute('''CREATE TABLE IF NOT EXISTS geo_cache
+                 (ip TEXT PRIMARY KEY, country TEXT, city TEXT, fetched_at TEXT)''')
+    # v6.7: DB-backed rate limits (in-memory dict ki jagah — 2 gunicorn workers
+    # mein alag buckets nahi, restart par reset nahi).
+    conn.execute('''CREATE TABLE IF NOT EXISTS rate_limits
+                 (ip TEXT, key TEXT, ts REAL)''')
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_rate_limits_ip_key_ts ON rate_limits(ip, key, ts)")
+    # v6.7: request reference unique honi chahiye (retry loop bina constraint ke kaam nahi karta).
+    try:
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_pro_requests_reference "
+                     "ON pro_requests(reference) WHERE reference IS NOT NULL AND reference <> ''")
+    except Exception as e:
+        print(f"reference unique index nahi bana ({e}).")
     conn.commit()
+    # v6.6 MIGRATION: purane is_pro=1 users jinki pro_until khaali hai —
+    # unhe ek dafa 30 din ki grace milti hai (lifetime Pro khatam, lekin
+    # achanak band nahi). Ye update idempotent hai (sirf NULL wali rows).
+    try:
+        grace_until = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        cur = conn.execute(
+            "UPDATE users SET pro_until=?, plan='monthly' WHERE is_pro=1 "
+            "AND (pro_until IS NULL OR pro_until='')", (grace_until,))
+        if cur.rowcount:
+            print(f"v6.6 migration: {cur.rowcount} purane Pro user(s) ko 30 din ki grace mili (pro_until={grace_until}).")
+        conn.commit()
+    except Exception as e:
+        print(f"v6.6 migration warning: {e}")
     conn.close()
 
 
@@ -264,30 +445,35 @@ except Exception as e:
     raise RuntimeError(f"init_db failed ({e}). Database check karein.")
 
 
-# ---------- Rate limit (in-memory, login/signup) ----------
-_rate_attempts = {}
-
-
+# ---------- Rate limit (v6.7: DB-backed — sab workers share karte hain) ----------
 def rate_limited(ip, key, limit=10, window=300):
-    """10 attempts / IP / 5 min. True = block karo."""
+    """10 attempts / IP / 5 min (default). True = block karo.
+    v6.7: rate_limits table mein — in-memory dict 2 gunicorn workers mein
+    alag buckets banata tha aur restart par reset ho jata tha. DB down ho to
+    fail-open (False) taake login kabhi is wajah se na toote."""
     now = time.time()
-    # v6.3 (M26): dict hamesha na barhe - 2000 keys se zyada hon to purani
-    # (expire ho chuki) entries saaf karo.
-    if len(_rate_attempts) > 2000:
-        for old_k in [kk for kk, vv in list(_rate_attempts.items())
-                      if not any(now - t < 3600 for t in vv)]:
-            _rate_attempts.pop(old_k, None)
-    k = (ip or "unknown", key)
-    lst = [t for t in _rate_attempts.get(k, []) if now - t < window]
-    if len(lst) >= limit:
-        _rate_attempts[k] = lst
-        return True
-    lst.append(now)
-    _rate_attempts[k] = lst
-    return False
+    cutoff = now - window
+    try:
+        conn = get_db()
+        try:
+            conn.execute("DELETE FROM rate_limits WHERE ts<?", (now - 3600,))
+            rows = conn.execute(
+                "SELECT ts FROM rate_limits WHERE ip=? AND key=? AND ts>=?",
+                (ip or "unknown", key, cutoff)).fetchall()
+            if len(rows) >= limit:
+                conn.commit()
+                return True
+            conn.execute("INSERT INTO rate_limits (ip, key, ts) VALUES (?, ?, ?)",
+                         (ip or "unknown", key, now))
+            conn.commit()
+            return False
+        finally:
+            conn.close()
+    except Exception:
+        return False
 
 def is_valid_email(email):
-    return re.match(r"[^@]+@[^@]+\.[^@]+", email or "") is not None
+    return re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+", email or "") is not None
 
 def strong_password(pwd):
     return len(pwd or "") >= 8 and re.search(r"[A-Z]", pwd) and re.search(r"[0-9]", pwd)
@@ -303,6 +489,184 @@ def get_client_ip():
     if real_ip:
         return real_ip
     return request.remote_addr or "unknown"
+
+# ---------- v6.6: Visitor analytics ----------
+# Har GET page load ki ek row visits table mein. Geo lookup kabhi request ko
+# slow nahi karta — wo background thread mein hota hai, fail ho to 'Unknown'.
+GEO_API_URL = os.getenv("GEO_API_URL", "http://ip-api.com/json/{ip}?fields=status,country,city")
+GEO_CACHE_TTL_DAYS = 30
+_GEO_READER = None
+_GEO_READER_TRIED = False
+
+
+def _parse_user_agent(ua):
+    """User-Agent string se device / browser / OS — simple rules, koi dependency nahi."""
+    u = (ua or "").lower()
+    if "ipad" in u or "tablet" in u:
+        device = "tablet"
+    elif "mobile" in u or "android" in u or "iphone" in u:
+        device = "mobile"
+    else:
+        device = "desktop"
+    if "edg" in u:
+        browser = "Edge"
+    elif "chrome" in u:
+        browser = "Chrome"
+    elif "firefox" in u:
+        browser = "Firefox"
+    elif "safari" in u:
+        browser = "Safari"
+    else:
+        browser = "Other"
+    if "windows" in u:
+        os_name = "Windows"
+    elif "android" in u:
+        os_name = "Android"
+    elif "iphone" in u or "ipad" in u or "ios" in u:
+        os_name = "iOS"
+    elif "mac os" in u:
+        os_name = "macOS"
+    elif "linux" in u:
+        os_name = "Linux"
+    else:
+        os_name = "Other"
+    return device, browser, os_name
+
+
+def _is_private_ip(ip):
+    """Localhost / private / reserved IP — inki location kabhi lookup nahi karte."""
+    try:
+        addr = ipaddress.ip_address((ip or "").strip())
+        return addr.is_private or addr.is_loopback or addr.is_reserved or addr.is_link_local or addr.is_multicast
+    except Exception:
+        return True
+
+
+def _geo_lookup_local(ip):
+    """GeoLite2-Country.mmdb app folder mein ho to local lookup (koi network nahi).
+    geoip2 library ya file na ho to chup-chaap skip — koi error nahi."""
+    global _GEO_READER, _GEO_READER_TRIED
+    try:
+        import geoip2.database
+    except Exception:
+        return "Unknown", ""
+    try:
+        if not _GEO_READER_TRIED:
+            _GEO_READER_TRIED = True
+            mmdb = os.path.join(os.path.dirname(os.path.abspath(__file__)), "GeoLite2-Country.mmdb")
+            if os.path.exists(mmdb):
+                _GEO_READER = geoip2.database.Reader(mmdb)
+        if _GEO_READER is None:
+            return "Unknown", ""
+        resp = _GEO_READER.country(ip)
+        return (resp.country.name or "Unknown"), ""
+    except Exception:
+        return "Unknown", ""
+
+
+def _geo_lookup_api(ip):
+    """ip-api.com (free, no key) — sirf background thread se, 2 second timeout."""
+    try:
+        url = GEO_API_URL.format(ip=ip)
+        req = urllib.request.Request(url, headers={"User-Agent": "AHSAM-JARVIS/6.7"})
+        with urllib.request.urlopen(req, timeout=2) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        if data.get("status") == "success":
+            return data.get("country") or "Unknown", data.get("city") or ""
+        return "Unknown", ""
+    except Exception:
+        return "Unknown", ""
+
+
+def _geo_resolve(ip):
+    """IP -> (country, city). Pehle 30-day cache, phir GeoLite2 file, phir ip-api.
+    Kuch bhi fail ho to ('Unknown', '')."""
+    if _is_private_ip(ip):
+        return "Unknown", ""
+    try:
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT country, city, fetched_at FROM geo_cache WHERE ip=?", (ip,)).fetchone()
+        finally:
+            conn.close()
+        if row:
+            fetched = _parse_dt(row["fetched_at"])
+            if fetched and (datetime.now() - fetched).total_seconds() < GEO_CACHE_TTL_DAYS * 86400:
+                return row["country"] or "Unknown", row["city"] or ""
+    except Exception:
+        pass
+    country, city = _geo_lookup_local(ip)
+    if country == "Unknown":
+        country, city = _geo_lookup_api(ip)
+    try:
+        conn = get_db()
+        try:
+            conn.execute(
+                "INSERT INTO geo_cache (ip, country, city, fetched_at) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(ip) DO UPDATE SET country=excluded.country, city=excluded.city, "
+                "fetched_at=excluded.fetched_at",
+                (ip, country, city, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    return country, city
+
+
+def _geo_worker(visit_id, ip):
+    """Background thread: location resolve karke visits row update karta hai.
+    Kabhi request ko block nahi karta; fail ho to row 'Unknown' hi rehti hai."""
+    try:
+        country, city = _geo_resolve(ip)
+        if country and country != "Unknown":
+            conn = get_db()
+            try:
+                conn.execute("UPDATE visits SET country=?, city=? WHERE id=?", (country, city, visit_id))
+                conn.commit()
+            finally:
+                conn.close()
+    except Exception as e:
+        print(f"geo worker error: {e}")
+
+
+@app.before_request
+def _track_visit():
+    """Har GET page load log karta hai. /api/*, /static/*, favicon, robots aur
+    sitemap skip. Koi bhi error request ko kabhi nahi todta."""
+    try:
+        if request.method != "GET":
+            return
+        path = request.path or "/"
+        if path in ("/favicon.ico", "/robots.txt", "/sitemap.xml") or path.startswith(("/api/", "/static/", "/admin")):
+            return
+        # v6.7: bots/crawlers analytics mein count nahi hote (views inflate hote the).
+        _ua_low = (request.headers.get("User-Agent") or "").lower()
+        if any(m in _ua_low for m in ("bot", "crawler", "spider", "slurp", "duckduckbot",
+                                      "baiduspider", "yandexbot", "facebookexternalhit",
+                                      "twitterbot", "linkedinbot", "whatsapp", "telegrambot",
+                                      "applebot", "petalbot", "ahrefsbot", "semrushbot")):
+            return
+        ip = get_client_ip()
+        ua = (request.headers.get("User-Agent") or "")[:500]
+        device, browser, os_name = _parse_user_agent(ua)
+        email = session.get("email") or None
+        private = _is_private_ip(ip)
+        conn = get_db()
+        try:
+            cur = conn.execute(
+                "INSERT INTO visits (ts, path, ip, country, city, device, browser, os, email, user_agent) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), path[:200], (ip or "")[:64],
+                 "Unknown", "", device, browser, os_name, email, ua))
+            conn.commit()
+            visit_id = cur.lastrowid
+        finally:
+            conn.close()
+        if not private and visit_id:
+            threading.Thread(target=_geo_worker, args=(visit_id, ip), daemon=True).start()
+    except Exception as e:
+        print(f"visit track error: {e}")
 
 def send_otp_email(to_email, otp):
     host = os.getenv("SMTP_HOST", "")
@@ -330,6 +694,67 @@ def make_otp():
     # v6.3 (H9): OTP ke liye cryptographically secure random - random module nahi.
     return str(secrets.randbelow(900000) + 100000)
 
+def send_email(to_email, subject, body):
+    """v6.6: generic email (owner alerts, user confirmations). Best-effort —
+    SMTP down ho to False, kabhi exception nahi (caller ko fail nahi karna)."""
+    host = os.getenv("SMTP_HOST", "")
+    user = os.getenv("SMTP_USER", "")
+    pwd = os.getenv("SMTP_PASS", "")
+    if not host or not user or not pwd or not to_email:
+        return False
+    try:
+        port = int(os.getenv("SMTP_PORT", "587") or 587)
+        msg = MIMEText(body)
+        msg["Subject"] = subject
+        msg["From"] = user
+        msg["To"] = to_email
+        with smtplib.SMTP(host, port, timeout=15) as s:
+            s.starttls()
+            s.login(user, pwd)
+            s.send_message(msg)
+        return True
+    except Exception as e:
+        print(f"SMTP error (to {to_email}): {e}")
+        return False
+
+def _audit(actor, action, target):
+    """v6.6: audit_log mein entry (best-effort — likhne mein fail ho to bhi
+    asal kaam nahi rukta)."""
+    try:
+        conn = get_db()
+        try:
+            conn.execute(
+                "INSERT INTO audit_log (actor, action, target, created_at) VALUES (?, ?, ?, ?)",
+                (actor or "", action or "", target or "",
+                 datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        print(f"audit log error: {e}")
+
+def _parse_dt(s):
+    """DB date string -> datetime ya None ('%Y-%m-%d %H:%M:%S' ya ISO)."""
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(str(s))
+    except Exception:
+        pass
+    try:
+        return datetime.strptime(str(s), "%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return None
+
+def _fmt_date(dt):
+    """datetime -> '12 Jan 2027' jaisi readable date (ya '—')."""
+    if not dt:
+        return "—"
+    try:
+        return dt.strftime("%d %b %Y")
+    except Exception:
+        return "—"
+
 def gemini_client():
     if not GEMINI_API_KEY or genai_lib is None:
         return None
@@ -352,7 +777,7 @@ def gemini_models_to_try(client):
             ordered = [m for m in preferred if m in flash_models]
             ordered += [m for m in flash_models if m not in ordered]
             ordered += [m for m in preferred if m not in ordered]
-            return ordered[:5]
+            return ordered[:3]
     except Exception:
         pass
     return preferred
@@ -380,7 +805,7 @@ def gemini_generate(prompt, json_mode=False):
             return text
         except Exception as e:
             last_err = str(e)[:200]
-            time.sleep(1)
+            time.sleep(0.5)
     print(f"Gemini failed: {last_err}")
     return None
 
@@ -544,9 +969,9 @@ def require_login():
     return None
 
 def ai_key_error():
-    """AI key missing -> clear Roman Urdu error, never a raw traceback."""
+    """AI key missing -> user-friendly error (koi .env/key detail user ko nahi)."""
     if not GEMINI_API_KEY:
-        return jsonify({"error": "AI key set nahi hai. .env mein GEMINI_API_KEY daalein, phir dobara try karein."})
+        return jsonify({"error": "AI abhi available nahi hai — thodi der mein dobara try karein."})
     return None
 
 # ---------- v6.3 security helpers (CSRF + server-side caches) ----------
@@ -598,13 +1023,15 @@ def _cap_text(value, limit):
     """Free-text input ki lambai cap karo (M8) - bada prompt quota/latency na khaye."""
     return (value or "").strip()[:limit]
 
-# ---------- Freemium limits (v5/v6) ----------
+# ---------- Freemium limits (v6.6) ----------
 # Public tools: bina login, roz 3 free per tool (session counter, date-wise reset).
-# Logged-in free users: analyzer roz 10, ideas roz 10. Pro (users.is_pro=1) unlimited.
-# v6.1: Pro Stripe Checkout + Easypaisa-only manual request se activate hota hai.
+# Logged-in free users: roz 10 TOTAL AI uses (sab tools mila kar, server-side
+# user_usage table). Pro (paid ya trial) unlimited. Logout/login se limit
+# reset NAHI hoti — v6.5 mein session counter clear hota tha, ab nahi.
 
 def _today_str():
-    return datetime.now().strftime("%Y-%m-%d")
+    """v6.7: 'aaj' PKT day hai — free budget PKT midnight par reset hota hai."""
+    return (datetime.now() + PKT_OFFSET).strftime("%Y-%m-%d")
 
 def public_limit_ok(tool, limit=3):
     """Public tool use: session mein roz ka counter. (True, None) ya (False, error_json)."""
@@ -619,43 +1046,222 @@ def public_limit_ok(tool, limit=3):
     session["public_usage"] = counts
     return True, None
 
-def is_pro_user():
-    """Logged-in user Pro hai ya nahi (users.is_pro)."""
-    email = session.get("email")
+def _plan_status(email):
+    """v6.6: user ka plan status dict.
+    paid_pro: is_pro=1 aur pro_until abhi valid (expiry ke baad auto Free).
+    trial: trial_until abhi valid (sirf naye signups, 7 din, ek dafa).
+    Dono mein se koi bhi ho to Pro features milte hain."""
+    out = {"paid_pro": False, "trial": False, "is_pro": False,
+           "plan": None, "pro_until": None, "trial_until": None,
+           "trial_days_left": 0, "amount_paid": 0}
     if not email:
-        return False
+        return out
+    # v6.7: ek request mein plan status ek hi dafa DB se (is_pro_user() +
+    # free_limit_ok() + _require_pro() pehle 2-3 queries karte the).
+    _cache = getattr(g, "_plan_status_cache", None)
+    if _cache is None:
+        _cache = g._plan_status_cache = {}
+    if email in _cache:
+        return dict(_cache[email])
     conn = None
     try:
         conn = get_db()
-        row = conn.execute("SELECT is_pro FROM users WHERE email=?", (email,)).fetchone()
-        return bool(row and row["is_pro"])
+        row = conn.execute(
+            "SELECT is_pro, pro_until, plan, amount_paid, trial_until "
+            "FROM users WHERE email=?", (email,)).fetchone()
+        if not row:
+            return out
+        now = datetime.now()
+        pro_until = _parse_dt(row["pro_until"])
+        trial_until = _parse_dt(row["trial_until"])
+        out["pro_until"] = pro_until
+        out["trial_until"] = trial_until
+        out["plan"] = row["plan"]
+        out["amount_paid"] = row["amount_paid"] or 0
+        if row["is_pro"] and pro_until and pro_until > now:
+            out["paid_pro"] = True
+        if trial_until and trial_until > now:
+            out["trial"] = True
+            out["trial_days_left"] = max(0, (trial_until.date() - now.date()).days)
+        out["is_pro"] = out["paid_pro"] or out["trial"]
+        _cache[email] = out
+        return out
     except Exception:
-        return False
+        return out
     finally:
         if conn is not None:
             conn.close()
 
-def free_limit_ok(kind, limit):
-    """Logged-in free users ke liye roz ki limit. Pro ke liye unlimited."""
+def is_pro_user():
+    """Logged-in user ke paas Pro access hai ya nahi (paid Pro ya active trial)."""
+    return _plan_status(session.get("email")).get("is_pro", False)
+
+def _usage_today(email):
+    """v6.6: aaj ke total AI uses (server-side, user_usage table)."""
+    if not email:
+        return 0
+    conn = None
+    try:
+        conn = get_db()
+        row = conn.execute(
+            "SELECT count FROM user_usage WHERE email=? AND kind='total' AND date=?",
+            (email, _today_str())).fetchone()
+        return int(row["count"]) if row else 0
+    except Exception:
+        return 0
+    finally:
+        if conn is not None:
+            conn.close()
+
+def _expire_stale_requests(conn=None):
+    """v6.6 (P4): awaiting_payment requests 48 ghante baad auto-expire."""
+    own = conn is None
+    if own:
+        conn = get_db()
+    try:
+        cutoff = (datetime.now() - timedelta(hours=48)).strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute("UPDATE pro_requests SET status='expired' "
+                     "WHERE status='awaiting_payment' AND created_at<?", (cutoff,))
+        conn.commit()
+    except Exception as e:
+        print(f"expire stale requests error: {e}")
+    finally:
+        if own:
+            conn.close()
+
+def _cleanup_old_rows():
+    """v6.7: data retention — visits/geo/usage 90 din, audit log 180 din,
+    pending OTP rows 1 din, rate-limit rows 1 ghanta. Privacy Policy §1 mein
+    likha hai. Admin page load par chalta hai (owner roz aata hai)."""
+    try:
+        conn = get_db()
+        try:
+            now = datetime.now()
+            cutoff90 = (now - timedelta(days=90)).strftime("%Y-%m-%d %H:%M:%S")
+            cutoff180 = (now - timedelta(days=180)).strftime("%Y-%m-%d %H:%M:%S")
+            cutoff1d = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+            cutoff90d = (now - timedelta(days=90)).strftime("%Y-%m-%d")
+            conn.execute("DELETE FROM visits WHERE ts<?", (cutoff90,))
+            conn.execute("DELETE FROM geo_cache WHERE fetched_at<?", (cutoff90,))
+            conn.execute("DELETE FROM user_usage WHERE date<?", (cutoff90d,))
+            conn.execute("DELETE FROM audit_log WHERE created_at<?", (cutoff180,))
+            conn.execute("DELETE FROM pending_signups WHERE created_at<?", (cutoff1d,))
+            conn.execute("DELETE FROM pending_resets WHERE created_at<?", (cutoff1d,))
+            conn.execute("DELETE FROM rate_limits WHERE ts<?", (time.time() - 3600,))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        print(f"cleanup error: {e}")
+
+
+def _activate_pro(email, plan_key, amount, actor):
+    """v6.6: user ko Pro banao — pro_until = ab + plan duration. Latest
+    'pending' request ko 'approved' mark karta hai (agar ho). Returns (ok, msg)."""
+    plan_key = plan_key if plan_key in PLANS else "monthly"
+    conn = get_db()
+    try:
+        user = conn.execute("SELECT email, pro_until FROM users WHERE email=?", (email,)).fetchone()
+        if not user:
+            return False, "User nahi mila."
+        # v6.7: renewal ho to baaki din zaya nahi hote — nayi validity purani
+        # expiry se shuru hoti hai (agar abhi valid hai to).
+        current_until = _parse_dt(user["pro_until"])
+        start = current_until if (current_until and current_until > datetime.now()) else datetime.now()
+        until = _plan_expiry(plan_key, start)
+        until_s = until.strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute("UPDATE users SET is_pro=1, pro_until=?, plan=?, amount_paid=? WHERE email=?",
+                     (until_s, plan_key, amount or 0, email))
+        latest = conn.execute(
+            "SELECT id FROM pro_requests WHERE email=? AND status='pending' ORDER BY id DESC LIMIT 1",
+            (email,)).fetchone()
+        if latest:
+            conn.execute("UPDATE pro_requests SET status='approved', approved_at=?, approved_by=? WHERE id=?",
+                         (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), actor or "", latest["id"]))
+        conn.commit()
+    finally:
+        conn.close()
+    _audit(actor or "system", "pro_approve", f"{email} plan={plan_key} until={until_s}")
+    send_email(email, "AHSAM JARVIS — Pro activate ho gaya!",
+               f"Assalam-o-Alaikum,\n\nAapka AHSAM JARVIS Pro plan activate ho gaya hai.\n"
+               f"Plan: {PLANS[plan_key]['label']} (Rs. {amount or 0:,})\n"
+               f"Valid until: {_fmt_date(until)}\n\n"
+               "Dashboard: https://Ahsamkhan.pythonanywhere.com/dashboard\n\n- Team AHSAM JARVIS")
+    return True, f"Pro activate ho gaya hai — {_fmt_date(until)} tak valid hai."
+
+def _request_reference(conn, request_id):
+    """pro_requests row ki reference (AJ-XXXXXXXX) nikalo."""
+    row = conn.execute("SELECT reference FROM pro_requests WHERE id=?", (request_id,)).fetchone()
+    return row["reference"] if row and row["reference"] else ""
+
+def _notify_owner_new_request(email, plan_key, amount, txn_id, reference=""):
+    """v6.6 (O4): owner ko har nayi Pro request par email (v6.7: sab ADMIN_EMAILS)."""
+    admins = _admin_emails()
+    if not admins:
+        return False
+    # v6.7: sirf pehle admin ko nahi — sab admins ko alert jata hai.
+    body = (f"Nayi Pro request:\n\nUser: {email}\n"
+            f"Plan: {PLANS.get(plan_key, {}).get('label', plan_key)} (Rs. {amount:,})\n"
+            f"Txn ID: {txn_id or '— (abhi payment nahi)'}\n"
+            f"Reference: {reference or '—'}\n\n"
+            "Admin: https://Ahsamkhan.pythonanywhere.com/admin\n")
+    sent = False
+    for owner in sorted(admins):
+        if send_email(owner, f"AHSAM JARVIS — Nayi Pro request ({email})", body):
+            sent = True
+    return sent
+
+def free_limit_ok(kind):
+    """v6.7: sirf CHECK karta hai (count nahi karta) — use tabhi count hota
+    hai jab tool waqai kaam kar jaye (_record_usage, success return se pehle).
+    Pehle fail hone wali call (key missing, Gemini down) bhi use kha jati thi.
+    Pro/trial unlimited. Limit khatam ho to /pro ka link milta hai."""
     if is_pro_user():
         return True, None
-    counts = session.get("free_usage") or {}
-    today = _today_str()
-    if counts.get("date") != today:
-        counts = {"date": today}
-    n = int(counts.get(kind, 0) or 0)
-    if n >= limit:
-        return False, jsonify({"error": f"Aaj ki free limit khatam ho gayi (roz {limit} free). Pro jald aa raha hai - unlimited ke liye thoda intezar karein."})
-    counts[kind] = n + 1
-    session["free_usage"] = counts
+    email = session.get("email")
+    if not email:
+        return False, jsonify({"error": "Please login first."})
+    n = _usage_today(email)
+    if n >= FREE_DAILY_LIMIT:
+        return False, jsonify({
+            "error": "Aaj ki free limit khatam ho gayi (roz 10 free AI uses). Pro lo — unlimited: /pro",
+            "upgrade_url": "/pro", "used": n, "limit": FREE_DAILY_LIMIT})
     return True, None
+
+
+def _record_usage(email):
+    """v6.7: ek kamyab AI use count karo (free_limit_ok ke check ke baad,
+    success return se pehle call hota hai)."""
+    if not email:
+        return
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO user_usage (email, kind, date, count) VALUES (?, 'total', ?, 1) "
+            "ON CONFLICT(email, kind, date) DO UPDATE SET count=count+1",
+            (email, _today_str()))
+        conn.commit()
+    except Exception as e:
+        print(f"usage record error: {e}")
+    finally:
+        conn.close()
+
+def _require_pro():
+    """Pro-only feature gate (Voiceover Studio, Editor Plan, AI Chat coach).
+    Returns error response ya None (allowed)."""
+    if is_pro_user():
+        return None
+    return jsonify({
+        "error": "Ye feature sirf Pro ke liye hai. Pro lo — unlimited + Voiceover, Editor Plan aur AI Chat coach: /pro",
+        "upgrade_url": "/pro"}), 403
 
 # ---------- Pages (auth routes v1 jaisi hi) ----------
 
 @app.route("/")
 def home():
     # Public landing page - logged-in users ko "Open Dashboard" button dikhta hai
-    return render_template("landing.html", logged_in=("user" in session))
+    return render_template("landing.html", logged_in=("user" in session),
+                           csrf_token=_csrf_token(), site_notice=SITE_NOTICE)
 
 @app.route("/tools/analyzer")
 def tools_analyzer_page():
@@ -674,19 +1280,23 @@ def tools_titles_page():
 
 @app.route("/sitemap.xml")
 def sitemap():
+    """v6.6: real lastmod per page (update dates) — 'always today' khatam (E2).
+    /login aur /signup sitemap se nikaale (auth pages index nahi karne)."""
     base = request.url_root.rstrip("/")
-    pages = ["", "/tools/analyzer", "/tools/thumbnail", "/tools/titles",
-             "/pro", "/login", "/signup", "/privacy", "/terms", "/refund",
-             "/about"]
-    today = datetime.now().strftime("%Y-%m-%d")
-    urls = "".join(f"<url><loc>{base}{p or '/'}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq></url>" for p in pages)
+    pages = [("", "2026-11-28"), ("/tools/analyzer", "2026-11-27"),
+             ("/tools/thumbnail", "2026-11-27"), ("/tools/titles", "2026-11-27"),
+             ("/pro", "2026-11-28"), ("/privacy", "2026-11-28"),
+             ("/terms", "2026-11-28"), ("/refund", "2026-11-28"),
+             ("/about", "2026-11-28")]
+    urls = "".join(f"<url><loc>{base}{p or '/'}</loc><lastmod>{lm}</lastmod><changefreq>weekly</changefreq></url>" for p, lm in pages)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(xml, mimetype="application/xml")
 
 @app.route("/robots.txt")
 def robots():
     base = request.url_root.rstrip("/")
-    return Response(f"User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n", mimetype="text/plain")
+    # v6.7: auth/admin/account pages index nahi hone chahiye.
+    return Response(f"User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /api/\nDisallow: /admin\nDisallow: /pro/request\nDisallow: /login\nDisallow: /signup\nDisallow: /verify-otp\nDisallow: /forgot\nDisallow: /reset-password\nSitemap: {base}/sitemap.xml\n", mimetype="text/plain")
 
 @app.route("/api/public-trending", methods=["GET"])
 def public_trending():
@@ -838,7 +1448,25 @@ def api_public_titles():
 def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
-    return render_template("dashboard.html", username=session["user"], csrf_token=_csrf_token())
+    email = session.get("email", "")
+    plan = _plan_status(email)
+    usage = _usage_today(email)
+    return render_template(
+        "dashboard.html",
+        username=session["user"],
+        email=email,
+        csrf_token=_csrf_token(),
+        is_pro=plan["is_pro"],
+        is_trial=plan["trial"],
+        trial_days_left=plan["trial_days_left"],
+        trial_until=plan["trial_until"],
+        pro_until=plan["pro_until"],
+        plan_label=(PLANS.get(plan["plan"] or "", {}).get("label") if plan["plan"] else None),
+        usage_today=usage,
+        usage_limit=FREE_DAILY_LIMIT,
+        is_admin=is_admin(),
+        site_notice=SITE_NOTICE,
+    )
 
 @app.route("/privacy")
 def privacy():
@@ -867,14 +1495,22 @@ def about():
 
 @app.route("/pro")
 def pro_page():
-    """Pricing page: Free vs Pro Rs. 499/month. Stripe button sirf tab active
-    jab Stripe keys set hon; warna badge dikhta hai 'setup ke baad active hoga'."""
+    """Pricing page (v6.6): 3 plans — Monthly Rs. 10,000 / 6-month Rs. 57,000 /
+    1-year Rs. 111,600. Manual Easypaisa payment (Stripe nahi hai — F3)."""
+    email = session.get("email", "") if "user" in session else ""
+    plan = _plan_status(email) if email else None
     return render_template(
         "pro.html",
         logged_in=("user" in session),
-        is_pro=is_pro_user() if "user" in session else False,
-        stripe_configured=STRIPE_CONFIGURED,
+        is_pro=plan["is_pro"] if plan else False,
+        is_trial=plan["trial"] if plan else False,
+        trial_days_left=plan["trial_days_left"] if plan else 0,
+        pro_until=plan["pro_until"] if plan else None,
+        plan_label=(PLANS.get(plan["plan"] or "", {}).get("label") if plan and plan["plan"] else None),
+        plans=PLANS,
+        stripe_configured=False,  # v6.6: Stripe account nahi hai — dead button hataya
         csrf_token=_csrf_token(),
+        email=email,
     )
 
 @app.route("/pro/success")
@@ -925,22 +1561,50 @@ def api_stripe_webhook():
             obj = event.get("data", {}).get("object", {}) or {}
             email = (obj.get("customer_email") or obj.get("client_reference_id") or "").strip().lower()
             if email:
+                # v6.6: Pro ab expiry ke saath milta hai (monthly plan).
+                amount = int((obj.get("amount_total") or 0) // 100) if obj.get("amount_total") else PLANS["monthly"]["price"]
+                _activate_pro(email, "monthly", amount, "stripe-webhook")
                 conn = get_db()
                 try:
-                    conn.execute("UPDATE users SET is_pro=1 WHERE email=?", (email,))
+                    conn.execute("UPDATE users SET stripe_subscription_id=?, stripe_customer_id=? WHERE email=?",
+                                 (obj.get("subscription") or "", obj.get("customer") or "", email))
                     conn.commit()
                 finally:
                     conn.close()
                 print(f"stripe: Pro activated for {email}")
+        elif event.get("type") == "customer.subscription.deleted":
+            # v6.6: subscription cancel/refund ho to Pro bhi khatam.
+            obj = event.get("data", {}).get("object", {}) or {}
+            sub_id = obj.get("id") or ""
+            cust_id = obj.get("customer") or ""
+            email = ""
+            if cust_id:
+                conn = get_db()
+                try:
+                    row = conn.execute("SELECT email FROM users WHERE stripe_customer_id=?", (cust_id,)).fetchone()
+                    email = row["email"] if row else ""
+                finally:
+                    conn.close()
+            if email:
+                conn = get_db()
+                try:
+                    conn.execute("UPDATE users SET is_pro=0, pro_until=NULL WHERE email=?", (email,))
+                    conn.commit()
+                finally:
+                    conn.close()
+                _audit("stripe-webhook", "pro_revoke", f"{email} subscription {sub_id} deleted")
+                print(f"stripe: Pro revoked for {email} (subscription deleted)")
     except Exception as e:
         print(f"stripe webhook handling error: {e}")
     return jsonify({"received": True})
 
 @app.route("/api/pro/manual", methods=["POST"])
 def api_pro_manual():
-    """Easypaisa se manual Pro request (logged-in only).
-    Step 1: bina txn_id request -> status 'awaiting_payment'.
-    Step 2: txn_id ke saath -> status 'pending' (admin approve karta hai)."""
+    """v6.6: Easypaisa se manual Pro request (logged-in only).
+    Plan + txn ID dono lazmi. txn ID numeric 9-12 digits, unique (pending/
+    approved rows mein). Step 1 (bina txn ID) -> 'awaiting_payment' (48h mein
+    expire); Step 2 (txn ID ke saath) -> 'pending' (admin approve karta hai).
+    Pro user ki doosri payment record hoti hai aur refund ke liye flag hoti hai."""
     err = require_login()
     if err:
         return err
@@ -948,111 +1612,619 @@ def api_pro_manual():
         return csrf_api_error()
     if rate_limited(get_client_ip(), "pro_manual", limit=5, window=3600):
         return jsonify({"error": "Bohat zyada requests - 1 ghante baad dobara try karein."}), 429
-    if is_pro_user():
-        return jsonify({"error": "Aap pehle se Pro hain!"})
     try:
         data = request.get_json(silent=True) or {}
         method = (data.get("method") or "").strip()
         txn_id = (data.get("txn_id") or "").strip()[:50]
+        plan_key = (data.get("plan") or "monthly").strip().lower()
         if method != "Easypaisa":
             return jsonify({"error": "Sirf Easypaisa se payment hoti hai."})
+        if plan_key not in PLANS:
+            return jsonify({"error": "Sahi plan chunein."})
+        amount = PLANS[plan_key]["price"]
         email = session.get("email", "")
+        already_pro = is_pro_user()
+        # txn ID validation (P3): numeric, 9-12 digits.
         if txn_id:
-            if len(txn_id) < 4:
-                return jsonify({"error": "Sahi transaction ID likhein (kam az kam 4 characters)."})
+            if not re.fullmatch(r"\d{9,12}", txn_id):
+                return jsonify({"error": "Sahi transaction ID likhein — Easypaisa ki 9 se 12 digits wali ID (sirf numbers)."})
             status = "pending"
-            message = "Request mil gayi hai. Payment check karke 5 minute mein Pro activate kar diya jayega."
+            message = "Request mil gayi hai. Payment check karke usually chand ghanton mein Pro activate kar diya jayega."
         else:
             status = "awaiting_payment"
-            message = "Request mil gayi, payment details aap ko WhatsApp par bheji jayengi."
+            message = f"Request mil gayi. Easypaisa {EASYPAISA_NUMBER} par payment bhej kar transaction ID yahin submit karein."
+        reference = None
         conn = get_db()
         try:
+            _expire_stale_requests(conn)
             # v6.3 (M4): ek user ki ek hi open request - duplicate spam nahi.
             existing = conn.execute(
                 "SELECT id, status FROM pro_requests WHERE email=? AND status IN ('pending', 'awaiting_payment') ORDER BY id DESC",
                 (email,)).fetchone()
+            # txn ID duplicate check (P2) — doosre user ki open/approved request
+            # mein bhi nahi (apni khud ki open request ko update karte waqt
+            # wohi row dobara na pakdi jaye).
+            if txn_id:
+                dup = conn.execute(
+                    "SELECT email FROM pro_requests WHERE txn_id=? AND status IN ('pending','approved') AND id!=?",
+                    (txn_id, existing["id"] if existing else -1)).fetchone()
+                if dup:
+                    return jsonify({"error": "Ye transaction ID pehle se use ho chuki hai. Apni Easypaisa receipt check karein ya admin se rabta karein."})
             if existing:
                 if existing["status"] == "awaiting_payment" and status == "pending":
-                    conn.execute("UPDATE pro_requests SET txn_id=?, status='pending' WHERE id=?",
-                                 (txn_id, existing["id"]))
+                    conn.execute("UPDATE pro_requests SET txn_id=?, status='pending', plan=?, amount=? WHERE id=?",
+                                 (txn_id, plan_key, amount, existing["id"]))
                     conn.commit()
-                    return jsonify({"ok": True, "message": message, "status": status})
+                    _audit(email, "pro_request_update", f"txn {txn_id} plan={plan_key}")
+                    reference = _request_reference(conn, existing["id"])
+                    _notify_owner_new_request(email, plan_key, amount, txn_id, reference)
+                    return jsonify({"ok": True, "message": message, "status": status, "reference": reference})
+                if existing["status"] == "pending" and status == "pending" and txn_id:
+                    # v6.7: txn ID mein typo ho to theek kar sakte hain (nayi
+                    # request nahi, wohi request update hoti hai).
+                    conn.execute("UPDATE pro_requests SET txn_id=?, plan=?, amount=? WHERE id=?",
+                                 (txn_id, plan_key, amount, existing["id"]))
+                    conn.commit()
+                    _audit(email, "pro_request_update", f"txn {txn_id} plan={plan_key}")
+                    reference = _request_reference(conn, existing["id"])
+                    _notify_owner_new_request(email, plan_key, amount, txn_id, reference)
+                    return jsonify({"ok": True, "message": "Transaction ID update kar diya gaya hai. " + message, "status": status, "reference": reference})
                 return jsonify({"error": "Aapki request pehle se maujood hai - admin jald check karega. WhatsApp par screenshot bhej dein."})
-            conn.execute(
-                "INSERT INTO pro_requests (email, method, txn_id, status, created_at) VALUES (?, ?, ?, ?, ?)",
-                (email, method, txn_id, status, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-            conn.commit()
+            # Reference number (AJ-XXXXXXXX) — user ko status track karne ke liye.
+            for _ in range(3):
+                reference = "AJ-" + secrets.token_hex(4).upper()
+                try:
+                    conn.execute(
+                        "INSERT INTO pro_requests (email, method, txn_id, status, plan, amount, reference, is_duplicate, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (email, method, txn_id, status, plan_key, amount, reference, 1 if already_pro else 0,
+                         datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                    conn.commit()
+                    break
+                except Exception:
+                    conn.rollback()
+                    reference = None
+            if not reference:
+                return jsonify({"error": "Request nahi bheji ja saki, dobara try karein."})
         finally:
             conn.close()
-        return jsonify({"ok": True, "message": message, "status": status})
+        _audit(email, "pro_request", f"ref={reference} plan={plan_key} amount={amount} status={status}")
+        # User ko confirmation email + owner ko alert (best-effort).
+        send_email(email, "AHSAM JARVIS — Pro request mil gayi",
+                   f"Assalam-o-Alaikum,\n\nAapki Pro request mil gayi hai.\n"
+                   f"Reference: {reference}\nPlan: {PLANS[plan_key]['label']} (Rs. {amount:,})\n"
+                   f"Status: {'Pending — admin check kar raha hai' if status == 'pending' else 'Awaiting payment'}\n\n"
+                   "Status yahan check karein: https://Ahsamkhan.pythonanywhere.com/pro/request\n\n- Team AHSAM JARVIS")
+        _notify_owner_new_request(email, plan_key, amount, txn_id, reference)
+        return jsonify({"ok": True, "message": message, "status": status, "reference": reference})
     except Exception as e:
         print(f"manual pro error: {e}")
         return jsonify({"error": "Request nahi bheji ja saki, dobara try karein."})
 
-def _login_page(fails):
-    """Login page render - 3 failed attempts ke baad CAPTCHA bhi dikhao (M10)."""
+@app.route("/pro/request")
+def pro_request_status():
+    """v6.6: 'My Pro request' status page — user apni requests ka status dekhe."""
+    # v6.7: page route hai — logged-out user ko JSON 401 nahi, /login par bhejo.
+    if "user" not in session:
+        return redirect(url_for("login"))
+    email = session.get("email", "")
+    conn = get_db()
+    try:
+        _expire_stale_requests(conn)
+        rows = conn.execute(
+            "SELECT id, method, txn_id, status, plan, amount, reference, created_at "
+            "FROM pro_requests WHERE email=? ORDER BY id DESC LIMIT 10", (email,)).fetchall()
+        plan = _plan_status(email)
+    finally:
+        conn.close()
+    req_list = []
+    for r in rows:
+        d = dict(r)
+        dt = _parse_dt(r["created_at"])
+        d["created_pkt"] = (dt + PKT_OFFSET).strftime("%d %b %Y, %H:%M") if dt else (r["created_at"] or "—")
+        req_list.append(d)
+    return render_template("pro_request.html", requests=req_list, plan=plan, plans=PLANS,
+                           csrf_token=_csrf_token())
+
+@app.route("/api/usage")
+def api_usage():
+    """v6.6: aaj ka usage meter (dashboard topbar refresh ke liye)."""
+    err = require_login()
+    if err:
+        return err
+    email = session.get("email", "")
+    return jsonify({"used": _usage_today(email), "limit": FREE_DAILY_LIMIT,
+                    "is_pro": is_pro_user()})
+
+# ---------- v6.6: Admin dashboard (owner-only) ----------
+# Admin = ADMIN_EMAILS env var (comma-separated). Unset ho to koi admin nahi.
+
+def _require_admin():
+    """Admin gate: pehle login, phir ADMIN_EMAILS check. Error response ya None."""
+    if "user" not in session:
+        return redirect(url_for("login"))
+    if not is_admin():
+        flash("Ye page sirf admin ke liye hai.", "error")
+        return redirect(url_for("dashboard"))
+    return None
+
+@app.route("/admin")
+def admin_dashboard():
+    err = _require_admin()
+    if err:
+        return err
+    _cleanup_old_rows()
+    search_q = (request.args.get("q") or "").strip()
+    conn = get_db()
+    try:
+        _expire_stale_requests(conn)
+        now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # v6.7: total COUNT(*) se (pehle len(users) tha — LIMIT 200 ki wajah se
+        # 200 se zyada users par total ghalat dikhta tha).
+        signup_total = conn.execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
+        if search_q:
+            like = f"%{search_q.lower()}%"
+            users = conn.execute(
+                "SELECT email, name, created_at, is_pro, pro_until, plan, amount_paid, trial_until "
+                "FROM users WHERE LOWER(email) LIKE ? OR LOWER(name) LIKE ? ORDER BY created_at DESC LIMIT 200",
+                (like, like)).fetchall()
+        else:
+            users = conn.execute(
+                "SELECT email, name, created_at, is_pro, pro_until, plan, amount_paid, trial_until "
+                "FROM users ORDER BY created_at DESC LIMIT 200").fetchall()
+        requests = conn.execute(
+            "SELECT id, email, method, txn_id, status, plan, amount, reference, is_duplicate, created_at "
+            "FROM pro_requests ORDER BY id DESC LIMIT 200").fetchall()
+        revenue = conn.execute(
+            "SELECT COALESCE(SUM(amount), 0) total, COUNT(*) n FROM pro_requests WHERE status='approved'").fetchone()
+        pending_count = conn.execute(
+            "SELECT COUNT(*) n FROM pro_requests WHERE status='pending'").fetchone()["n"]
+        pro_count = conn.execute(
+            "SELECT COUNT(*) n FROM users WHERE is_pro=1 AND pro_until IS NOT NULL AND pro_until>?",
+            (now_s,)).fetchone()["n"]
+        since_7d = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+        signups_7d = conn.execute(
+            "SELECT COUNT(*) n FROM users WHERE created_at>=?", (since_7d,)).fetchone()["n"]
+        by_status = conn.execute(
+            "SELECT status, COUNT(*) n FROM pro_requests GROUP BY status").fetchall()
+        audit_rows = conn.execute(
+            "SELECT actor, action, target, created_at FROM audit_log ORDER BY id DESC LIMIT 30").fetchall()
+    finally:
+        conn.close()
+    # v6.7: dates PKT mein dikhate hain (DB mein UTC save hoti hai).
+    user_list = []
+    for u in users:
+        d = dict(u)
+        joined = _parse_dt(u["created_at"])
+        d["joined_pkt"] = (joined + PKT_OFFSET).strftime("%d %b %Y") if joined else (u["created_at"] or "—")
+        pu = _parse_dt(u["pro_until"])
+        d["pro_until_pkt"] = (pu + PKT_OFFSET).strftime("%d %b %Y") if pu else "—"
+        user_list.append(d)
+    pro_users = [u for u in user_list if u["is_pro"] and u["pro_until"] and u["pro_until"] > now_s]
+    # Request queue: har request ki age (hours/days) taake purani pehle dikhe.
+    req_list = []
+    for r in requests:
+        d = dict(r)
+        created = _parse_dt(r["created_at"])
+        if created:
+            hours = (datetime.now() - created).total_seconds() / 3600
+            d["age"] = f"{int(hours)}h" if hours < 24 else f"{int(hours // 24)}d {int(hours % 24)}h"
+            d["created_pkt"] = (created + PKT_OFFSET).strftime("%d %b %Y, %H:%M")
+        else:
+            d["age"] = "—"
+            d["created_pkt"] = r["created_at"] or "—"
+        req_list.append(d)
+    audit_list = []
+    for a in audit_rows:
+        d = dict(a)
+        adt = _parse_dt(a["created_at"])
+        d["created_pkt"] = (adt + PKT_OFFSET).strftime("%d %b %Y, %H:%M") if adt else (a["created_at"] or "—")
+        audit_list.append(d)
+    return render_template(
+        "admin.html",
+        users=user_list, requests=req_list, pro_users=pro_users,
+        revenue_total=int(revenue["total"] or 0), revenue_count=int(revenue["n"] or 0),
+        pending_count=int(pending_count or 0), pro_count=int(pro_count or 0),
+        signup_total=int(signup_total or 0), signups_7d=int(signups_7d or 0),
+        requests_by_status={r["status"]: r["n"] for r in by_status},
+        audit_rows=audit_list, plans=PLANS, csrf_token=_csrf_token(),
+        search_q=search_q)
+
+
+@app.route("/admin/analytics")
+def admin_analytics():
+    """v6.6: Visitor analytics — views, unique visitors, top pages, device /
+    browser / OS splits, country splits, recent visits (PKT time)."""
+    err = _require_admin()
+    if err:
+        return err
+    _cleanup_old_rows()
+    conn = get_db()
+    try:
+        # v6.7: "aaj / 7 din / 30 din" PKT day hain — ts UTC mein save hoti
+        # hai, is liye boundary PKT midnight ko UTC mein convert karte hain.
+        pkt_now = datetime.now() + PKT_OFFSET
+        today = (pkt_now.replace(hour=0, minute=0, second=0, microsecond=0) - PKT_OFFSET).strftime("%Y-%m-%d %H:%M:%S")
+        d7 = ((pkt_now - timedelta(days=7)).replace(hour=0, minute=0, second=0, microsecond=0) - PKT_OFFSET).strftime("%Y-%m-%d %H:%M:%S")
+        d30 = ((pkt_now - timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0) - PKT_OFFSET).strftime("%Y-%m-%d %H:%M:%S")
+
+        def _count(table, col, start=None):
+            if start:
+                row = conn.execute(f"SELECT COUNT(*) n FROM {table} WHERE {col}>=?", (start,)).fetchone()
+            else:
+                row = conn.execute(f"SELECT COUNT(*) n FROM {table}").fetchone()
+            return int(row["n"] or 0)
+
+        def _uniq(start=None):
+            if start:
+                row = conn.execute("SELECT COUNT(DISTINCT ip) n FROM visits WHERE ts>=?", (start,)).fetchone()
+            else:
+                row = conn.execute("SELECT COUNT(DISTINCT ip) n FROM visits").fetchone()
+            return int(row["n"] or 0)
+
+        def _split(col, limit=10):
+            rows = conn.execute(
+                f"SELECT {col} AS k, COUNT(*) n FROM visits GROUP BY {col} ORDER BY n DESC LIMIT ?",
+                (limit,)).fetchall()
+            return [{"k": r["k"] or "Unknown", "n": int(r["n"] or 0)} for r in rows]
+
+        stats = {
+            "users_total": _count("users", "created_at"),
+            "signups_today": _count("users", "created_at", today),
+            "signups_7d": _count("users", "created_at", d7),
+            "signups_30d": _count("users", "created_at", d30),
+            "views_today": _count("visits", "ts", today),
+            "views_7d": _count("visits", "ts", d7),
+            "views_30d": _count("visits", "ts", d30),
+            "views_all": _count("visits", "ts"),
+            "uniq_today": _uniq(today),
+            "uniq_7d": _uniq(d7),
+            "uniq_30d": _uniq(d30),
+            "uniq_all": _uniq(),
+        }
+        top_pages = _split("path", 10)
+        device_split = _split("device", 10)
+        browser_split = _split("browser", 10)
+        os_split = _split("os", 10)
+
+        def _with_pct(rows, total):
+            out = []
+            for r in rows:
+                d = dict(r)
+                d["pct"] = round(100 * d["n"] / total) if total else 0
+                out.append(d)
+            return out
+
+        total_views = stats["views_all"]
+        top_pages = _with_pct(top_pages, total_views)
+        device_split = _with_pct(device_split, total_views)
+        browser_split = _with_pct(browser_split, total_views)
+        os_split = _with_pct(os_split, total_views)
+
+        countries = conn.execute(
+            "SELECT country AS k, COUNT(*) n FROM visits GROUP BY country ORDER BY n DESC LIMIT 10").fetchall()
+        country_rows = []
+        for c in countries:
+            city_row = conn.execute(
+                "SELECT city, COUNT(*) n FROM visits WHERE country=? AND city<>'' "
+                "GROUP BY city ORDER BY n DESC LIMIT 1", (c["k"],)).fetchone()
+            country_rows.append({
+                "country": c["k"] or "Unknown",
+                "n": int(c["n"] or 0),
+                "pct": round(100 * int(c["n"] or 0) / total_views) if total_views else 0,
+                "top_city": city_row["city"] if city_row else "—",
+            })
+        unknown_n = conn.execute(
+            "SELECT COUNT(*) n FROM visits WHERE country='Unknown'").fetchone()["n"]
+        unknown_pct = round(100 * int(unknown_n or 0) / total_views) if total_views else 0
+        recent = conn.execute(
+            "SELECT ts, path, country, city, device, browser, os, email FROM visits "
+            "ORDER BY id DESC LIMIT 50").fetchall()
+        recent_list = []
+        for r in recent:
+            d = dict(r)
+            dt = _parse_dt(r["ts"])
+            # ts UTC mein save hoti hai — admin ko PKT (UTC+5) dikhate hain.
+            d["ts_pkt"] = (dt + PKT_OFFSET).strftime("%d %b, %H:%M") if dt else (r["ts"] or "—")
+            d["place"] = (r["country"] or "Unknown") + (f" — {r['city']}" if r["city"] else "")
+            recent_list.append(d)
+    finally:
+        conn.close()
+    return render_template(
+        "admin_analytics.html", stats=stats, top_pages=top_pages,
+        device_split=device_split, browser_split=browser_split, os_split=os_split,
+        countries=country_rows, unknown_pct=unknown_pct, recent=recent_list)
+
+
+@app.route("/admin/approve", methods=["POST"])
+def admin_approve():
+    err = _require_admin()
+    if err:
+        return err
+    if not _csrf_ok():
+        csrf_form_error()
+        return redirect(url_for("admin_dashboard"))
+    request_id = (request.form.get("request_id") or "").strip()
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT email, plan, amount, status FROM pro_requests WHERE id=?", (request_id,)).fetchone()
+        if not row:
+            flash("Request nahi mili.", "error")
+            return redirect(url_for("admin_dashboard"))
+        if row["status"] != "pending":
+            flash("Ye request pending nahi hai.", "error")
+            return redirect(url_for("admin_dashboard"))
+        email, plan_key, amount = row["email"], row["plan"] or "monthly", row["amount"] or PLANS["monthly"]["price"]
+    finally:
+        conn.close()
+    ok, msg = _activate_pro(email, plan_key, amount, session.get("email", "admin"))
+    flash(msg, "success" if ok else "error")
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/reject", methods=["POST"])
+def admin_reject():
+    err = _require_admin()
+    if err:
+        return err
+    if not _csrf_ok():
+        csrf_form_error()
+        return redirect(url_for("admin_dashboard"))
+    request_id = (request.form.get("request_id") or "").strip()
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT email, status FROM pro_requests WHERE id=?", (request_id,)).fetchone()
+        if not row or row["status"] != "pending":
+            flash("Ye request pending nahi hai.", "error")
+            return redirect(url_for("admin_dashboard"))
+        conn.execute("UPDATE pro_requests SET status='rejected' WHERE id=?", (request_id,))
+        conn.commit()
+        email = row["email"]
+    finally:
+        conn.close()
+    _audit(session.get("email", "admin"), "pro_reject", f"{email} request {request_id}")
+    flash("Request reject kar di gayi.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/revoke", methods=["POST"])
+def admin_revoke():
+    err = _require_admin()
+    if err:
+        return err
+    if not _csrf_ok():
+        csrf_form_error()
+        return redirect(url_for("admin_dashboard"))
+    email = (request.form.get("email") or "").strip().lower()
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
+        if not row:
+            flash("User nahi mila.", "error")
+            return redirect(url_for("admin_dashboard"))
+        conn.execute("UPDATE users SET is_pro=0, pro_until=NULL WHERE email=?", (email,))
+        conn.commit()
+    finally:
+        conn.close()
+    _audit(session.get("email", "admin"), "pro_revoke", email)
+    flash(f"{email} ka Pro khatam kar diya gaya.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+def _broadcast_worker(emails, subject, message, actor, audience):
+    """Background thread: broadcast emails bhejo, phir audit log mein result."""
+    sent = sum(1 for e in emails if send_email(e, subject, message))
+    _audit(actor, "broadcast", f"audience={audience} subject={subject} sent={sent}/{len(emails)}")
+
+
+@app.route("/admin/broadcast", methods=["POST"])
+def admin_broadcast():
+    err = _require_admin()
+    if err:
+        return err
+    if not _csrf_ok():
+        csrf_form_error()
+        return redirect(url_for("admin_dashboard"))
+    if rate_limited(get_client_ip(), "admin_broadcast", limit=3, window=3600):
+        flash("Bohat zyada — 1 ghante baad dobara try karein.", "error")
+        return redirect(url_for("admin_dashboard"))
+    subject = (request.form.get("subject") or "").strip()[:150]
+    message = (request.form.get("message") or "").strip()[:5000]
+    audience = (request.form.get("audience") or "all").strip()
+    if not subject or not message:
+        flash("Subject aur message dono likhein.", "error")
+        return redirect(url_for("admin_dashboard"))
+    now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_db()
+    try:
+        if audience == "pro":
+            emails = [r["email"] for r in conn.execute(
+                "SELECT email FROM users WHERE is_pro=1 AND pro_until IS NOT NULL AND pro_until>?",
+                (now_s,)).fetchall()]
+        elif audience == "free":
+            emails = [r["email"] for r in conn.execute(
+                "SELECT email FROM users WHERE NOT (is_pro=1 AND pro_until IS NOT NULL AND pro_until>?)",
+                (now_s,)).fetchall()]
+        else:
+            emails = [r["email"] for r in conn.execute("SELECT email FROM users").fetchall()]
+    finally:
+        conn.close()
+    # v6.7: broadcast background thread mein — zyada users par request timeout nahi hota.
+    actor = session.get("email", "admin")
+    threading.Thread(target=_broadcast_worker, args=(emails, subject, message, actor, audience), daemon=True).start()
+    flash(f"Broadcast shuru ho gaya — {len(emails)} user(s) ko email bheja ja raha hai. Result audit log mein aayega.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+# ---------- v6.6: Account management APIs ----------
+
+@app.route("/api/account/change-password", methods=["POST"])
+def api_change_password():
+    err = require_login()
+    if err:
+        return err
+    if not _csrf_ok():
+        return csrf_api_error()
+    data = request.get_json(silent=True) or {}
+    current = data.get("current", "")
+    new_pwd = data.get("new", "")
+    email = session.get("email", "")
+    if not strong_password(new_pwd):
+        return jsonify({"error": "Password must be 8+ chars, include 1 uppercase & 1 number."})
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT password, session_version FROM users WHERE email=?", (email,)).fetchone()
+        if not row or not check_password_hash(row["password"], current):
+            return jsonify({"error": "Current password galat hai."})
+        conn.execute("UPDATE users SET password=?, session_version=session_version+1 WHERE email=?",
+                     (generate_password_hash(new_pwd), email))
+        conn.commit()
+        new_version = conn.execute("SELECT session_version FROM users WHERE email=?", (email,)).fetchone()["session_version"]
+    finally:
+        conn.close()
+    session["session_version"] = int(new_version or 1)
+    _audit(email, "password_change", email)
+    return jsonify({"ok": True, "message": "Password badal diya gaya hai."})
+
+@app.route("/api/account/logout-all", methods=["POST"])
+def api_logout_all():
+    """Doosre devices ki sessions khatam karo — is device ki session chalti rehti hai."""
+    err = require_login()
+    if err:
+        return err
+    if not _csrf_ok():
+        return csrf_api_error()
+    email = session.get("email", "")
+    conn = get_db()
+    try:
+        conn.execute("UPDATE users SET session_version=session_version+1 WHERE email=?", (email,))
+        conn.commit()
+        new_version = conn.execute("SELECT session_version FROM users WHERE email=?", (email,)).fetchone()["session_version"]
+    finally:
+        conn.close()
+    session["session_version"] = int(new_version or 1)
+    _audit(email, "logout_all", email)
+    return jsonify({"ok": True, "message": "Doosre devices se logout kar diya gaya hai."})
+
+@app.route("/api/account/export")
+def api_account_export():
+    """v6.6: apna data JSON mein download karein (user + library + requests)."""
+    err = require_login()
+    if err:
+        return err
+    email = session.get("email", "")
+    conn = get_db()
+    try:
+        user = conn.execute("SELECT email, name, created_at, verified, is_pro, pro_until, plan, amount_paid, trial_until FROM users WHERE email=?", (email,)).fetchone()
+        items = conn.execute("SELECT kind, title, content, created_at FROM saved_items WHERE email=? ORDER BY id DESC", (email,)).fetchall()
+        reqs = conn.execute("SELECT method, txn_id, status, plan, amount, reference, created_at FROM pro_requests WHERE email=? ORDER BY id DESC", (email,)).fetchall()
+    finally:
+        conn.close()
+    data = {
+        "exported_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "service": "AHSAM JARVIS",
+        "user": dict(user) if user else {},
+        "library": [dict(r) for r in items],
+        "pro_requests": [dict(r) for r in reqs],
+    }
+    return Response(json.dumps(data, indent=2, ensure_ascii=False),
+                    mimetype="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="ahsam-jarvis-data-{email}.json"'})
+
+@app.route("/api/account/delete", methods=["POST"])
+def api_account_delete():
+    """v6.6: account delete — user + library + requests + usage sab wipe."""
+    err = require_login()
+    if err:
+        return err
+    if not _csrf_ok():
+        return csrf_api_error()
+    data = request.get_json(silent=True) or {}
+    if (data.get("confirm") or "") != "DELETE":
+        return jsonify({"error": "Delete karne ke liye confirm likhein: DELETE"})
+    email = session.get("email", "")
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM saved_items WHERE email=?", (email,))
+        conn.execute("DELETE FROM pro_requests WHERE email=?", (email,))
+        conn.execute("DELETE FROM user_usage WHERE email=?", (email,))
+        # v6.7: visits rows mein email bhi anonymize (privacy §7: delete ke
+        # baad personal data kahin nahi rehta; aggregate stats rehte hain).
+        conn.execute("UPDATE visits SET email=NULL WHERE email=?", (email,))
+        conn.execute("DELETE FROM pending_resets WHERE email=?", (email,))
+        conn.execute("DELETE FROM pending_signups WHERE email=?", (email,))
+        conn.execute("DELETE FROM users WHERE email=?", (email,))
+        conn.commit()
+    finally:
+        conn.close()
+    _audit(email, "account_delete", email)
+    session.clear()
+    return jsonify({"ok": True, "message": "Aapka account aur saara data delete kar diya gaya hai."})
+
+def _login_page(fails, email=""):
+    """Login page render - 3 failed attempts ke baad CAPTCHA bhi dikhao (M10).
+    v6.7: email preserve hota hai taake ghalat password par dobara na likhna pare."""
     show = fails >= 3
     n1 = n2 = None
     if show:
         n1, n2 = secrets.randbelow(9) + 1, secrets.randbelow(9) + 1
         session["login_captcha_answer"] = n1 + n2
     return render_template("login.html", csrf_token=_csrf_token(),
-                           show_captcha=show, n1=n1, n2=n2)
+                           show_captcha=show, n1=n1, n2=n2, email=email)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     fails = session.get("login_fails", 0)
     if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
         if not _csrf_ok():
             csrf_form_error()
-            return _login_page(fails)
+            return _login_page(fails, email)
         if rate_limited(get_client_ip(), "login"):
             flash("Bohat zyada koshishein ho gayi hain. 5 minute baad dobara try karein.", "error")
-            return _login_page(fails)
-        email = request.form.get("email", "").strip().lower()
+            return _login_page(fails, email)
         pwd = request.form.get("password", "")
         if fails >= 3:
             captcha = (request.form.get("captcha") or "").strip()
             correct = session.get("login_captcha_answer")
             if correct is None or captcha != str(correct):
                 flash("Wrong CAPTCHA answer. Please try again.", "error")
-                return _login_page(fails)
+                return _login_page(fails, email)
         conn = get_db()
         try:
-            row = conn.execute("SELECT name, password FROM users WHERE email=?", (email,)).fetchone()
+            row = conn.execute("SELECT name, password, session_version FROM users WHERE email=?", (email,)).fetchone()
         finally:
             conn.close()
         if row and check_password_hash(row["password"], pwd):
             session.pop("login_fails", None)
             session.pop("login_captcha_answer", None)
-            # v6.5: pichle account ka chat + free-usage is browser mein na rahe.
+            # v6.5: pichle account ka chat is browser mein na rahe (privacy fix).
             session.pop("chat_history", None)
-            session.pop("free_usage", None)
+            # v6.6: free_usage AB NAHI clear hoti — logout/login se limit reset
+            # karna band (revenue leak fix). Usage server-side rehti hai.
             session["user"] = row["name"]
             session["email"] = email
+            session["session_version"] = int(row["session_version"] or 1)
             return redirect(url_for("dashboard"))
         session["login_fails"] = fails + 1
         flash("Invalid email or password", "error")
-        return _login_page(fails + 1)
+        return _login_page(fails + 1, email)
     return _login_page(fails)
 
-def _signup_page():
-    """Signup page render - naya math CAPTCHA har dafa (secrets se)."""
+def _signup_page(name="", email=""):
+    """Signup page render - naya math CAPTCHA har dafa (secrets se).
+    v6.7: name/email preserve hote hain taake error par dobara na likhna pare."""
     n1, n2 = secrets.randbelow(9) + 1, secrets.randbelow(9) + 1
     session["captcha_answer"] = n1 + n2
-    return render_template("signup.html", n1=n1, n2=n2, csrf_token=_csrf_token())
+    return render_template("signup.html", n1=n1, n2=n2, csrf_token=_csrf_token(),
+                           name=name, email=email)
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
-        if not _csrf_ok():
-            csrf_form_error()
-            return _signup_page()
-        if rate_limited(get_client_ip(), "signup"):
-            flash("Bohat zyada koshishein ho gayi hain. 5 minute baad dobara try karein.", "error")
-            return _signup_page()
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
+        if not _csrf_ok():
+            csrf_form_error()
+            return _signup_page(name, email)
+        if rate_limited(get_client_ip(), "signup"):
+            flash("Bohat zyada koshishein ho gayi hain. 5 minute baad dobara try karein.", "error")
+            return _signup_page(name, email)
         pwd = request.form.get("password", "")
         captcha = (request.form.get("captcha") or "").strip()
         correct = session.get("captcha_answer")
@@ -1072,7 +2244,7 @@ def signup():
                 exists = conn.execute("SELECT email FROM users WHERE email=?", (email,)).fetchone()
                 if exists:
                     flash("Email already registered. Please login.", "error")
-                    return _signup_page()
+                    return _signup_page(name, email)
                 if user_ip not in ("127.0.0.1", "::1"):
                     since = (datetime.now() - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
                     count = conn.execute(
@@ -1080,7 +2252,7 @@ def signup():
                         (user_ip, since)).fetchone()["c"]
                     if count >= 3:
                         flash("Security Block: Too many accounts from this network. Try again tomorrow.", "error")
-                        return redirect(url_for("signup"))
+                        return _signup_page(name, email)
                 # v6.3 (C2): password HASH + OTP server-side (pending_signups table).
                 # Session cookie mein sirf email rehta hai - plaintext password kabhi nahi.
                 otp = make_otp()
@@ -1108,15 +2280,30 @@ def signup():
                 conn.close()
             session.pop("pending_email", None)
             flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
-            return redirect(url_for("signup"))
+            return _signup_page(name, email)
     return _signup_page()
 
 @app.route("/verify-otp", methods=["GET", "POST"])
 def verify_otp():
     email = session.get("pending_email")
-    if not email:
-        return redirect(url_for("signup"))
     if request.method == "POST":
+        # v6.7: browser band ho gaya ho to email dobara likh kar pending signup
+        # resume karo (server-side pending row 10 minute tak valid rehti hai).
+        resume_email = (request.form.get("resume_email") or "").strip().lower()
+        if resume_email and not email:
+            conn = get_db()
+            try:
+                row = conn.execute("SELECT email, expires FROM pending_signups WHERE email=?", (resume_email,)).fetchone()
+            finally:
+                conn.close()
+            if row and row["expires"] and datetime.now() <= datetime.fromisoformat(row["expires"]):
+                session["pending_email"] = resume_email
+                flash("OTP session mil gaya — apna code likhein.", "success")
+                return redirect(url_for("verify_otp"))
+            flash("Is email ki koi pending signup nahi mili (ya OTP expire ho gaya). Dobara signup karein.", "error")
+            return render_template("verify_otp.html", csrf_token=_csrf_token(), show_resume=True)
+        if not email:
+            return redirect(url_for("signup"))
         if not _csrf_ok():
             csrf_form_error()
             return render_template("verify_otp.html", csrf_token=_csrf_token())
@@ -1148,9 +2335,11 @@ def verify_otp():
                 flash("Incorrect OTP. Please try again.", "error")
                 return render_template("verify_otp.html", csrf_token=_csrf_token())
             try:
-                conn.execute("INSERT INTO users (email, name, password, ip_address, created_at, verified) VALUES (?, ?, ?, ?, ?, 1)",
+                # v6.6: naye signup ko 7 din ka free Pro trial (sirf ek dafa).
+                trial_until = (datetime.now() + timedelta(days=TRIAL_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+                conn.execute("INSERT INTO users (email, name, password, ip_address, created_at, verified, trial_until) VALUES (?, ?, ?, ?, ?, 1, ?)",
                              (email, row["name"], row["password_hash"],
-                              row["ip_address"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                              row["ip_address"], datetime.now().strftime("%Y-%m-%d %H:%M:%S"), trial_until))
                 conn.commit()
             except Exception as e:
                 # SQLite aur Postgres dono ke duplicate-email errors yahan pakde jate hain
@@ -1170,8 +2359,11 @@ def verify_otp():
         finally:
             conn.close()
         session.pop("pending_email", None)
-        flash("Account verified successfully! Please login.", "success")
+        flash("Account verified successfully! Aapko 7 din ka free Pro trial mila hai — login karein.", "success")
         return redirect(url_for("login"))
+    if not email:
+        # v6.7: session khatam ho to seedha /signup par dhakelne ki bajay resume form dikhao.
+        return render_template("verify_otp.html", csrf_token=_csrf_token(), show_resume=True)
     return render_template("verify_otp.html", csrf_token=_csrf_token())
 
 @app.route("/resend-otp", methods=["POST"])
@@ -1193,14 +2385,20 @@ def resend_otp():
             session.pop("pending_email", None)
             flash("OTP session khatam ho gaya hai. Dobara signup karein.", "error")
             return redirect(url_for("signup"))
-        otp = make_otp()
-        conn.execute("UPDATE pending_signups SET otp=?, expires=?, attempts=0 WHERE email=?",
-                     (otp, (datetime.now() + timedelta(minutes=10)).isoformat(), email))
-        conn.commit()
     finally:
         conn.close()
+    # v6.6 (S3): pehle email bhejo — DB sirf tab update karo jab email
+    # waqai bhej diya gaya ho (warna purana OTP bekaar ho jata tha).
+    otp = make_otp()
     sent = send_otp_email(email, otp)
     if sent:
+        conn = get_db()
+        try:
+            conn.execute("UPDATE pending_signups SET otp=?, expires=?, attempts=0 WHERE email=?",
+                         (otp, (datetime.now() + timedelta(minutes=10)).isoformat(), email))
+            conn.commit()
+        finally:
+            conn.close()
         flash("Naya OTP bhej diya gaya hai. 10 minute mein enter karein.", "success")
     else:
         flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
@@ -1228,13 +2426,22 @@ def forgot():
         if not row:
             flash("Agar ye email registered hai to OTP bhej diya gaya hai.", "success")
             return render_template("forgot.html", csrf_token=_csrf_token())
+        # v6.6 (S1): reset OTP server-side (pending_resets table) — session
+        # cookie mein OTP kabhi nahi. Pehle email bhejo, phir DB mein likho.
         otp = make_otp()
         sent = send_otp_email(email, otp)
         if sent:
+            conn = get_db()
+            try:
+                conn.execute("DELETE FROM pending_resets WHERE email=?", (email,))
+                conn.execute(
+                    "INSERT INTO pending_resets (email, otp, expires, attempts, created_at) VALUES (?, ?, ?, 0, ?)",
+                    (email, otp, (datetime.now() + timedelta(minutes=10)).isoformat(),
+                     datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                conn.commit()
+            finally:
+                conn.close()
             session["reset_email"] = email
-            session["reset_otp"] = otp
-            session["reset_expires"] = (datetime.now() + timedelta(minutes=10)).isoformat()
-            session["reset_attempts"] = 0
             flash("OTP aapke email par bhej diya gaya hai.", "success")
             return redirect(url_for("reset_password"))
         flash("Email setup nahi hai, is liye OTP nahi bheja ja saka. Admin se rabta karein.", "error")
@@ -1249,46 +2456,66 @@ def reset_password():
         if not _csrf_ok():
             csrf_form_error()
             return render_template("reset.html", csrf_token=_csrf_token())
+        email = session.get("reset_email", "")
         entered = (request.form.get("otp") or "").strip()
         new_pwd = request.form.get("password", "")
-        attempts = session.get("reset_attempts", 0) + 1
-        session["reset_attempts"] = attempts
-        if attempts > 3:
-            flash("Too many attempts. Try again.", "error")
-            return redirect(url_for("forgot"))
-        # v6.3 (H1): reset OTP ki expiry check karo - pehle kabhi check nahi hoti thi.
-        expires = session.get("reset_expires")
-        if expires:
-            try:
-                if datetime.now() > datetime.fromisoformat(expires):
-                    for k in ("reset_email", "reset_otp", "reset_expires", "reset_attempts"):
-                        session.pop(k, None)
-                    flash("OTP expire ho gaya hai. Dobara forgot password karein.", "error")
-                    return redirect(url_for("forgot"))
-            except Exception:
-                pass
-        if entered != session.get("reset_otp"):
-            flash("Incorrect OTP.", "error")
-        elif not strong_password(new_pwd):
-            flash("Password must be 8+ chars, include 1 uppercase & 1 number.", "error")
-        else:
-            conn = get_db()
-            try:
-                conn.execute("UPDATE users SET password=? WHERE email=?",
-                             (generate_password_hash(new_pwd), session["reset_email"]))
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT * FROM pending_resets WHERE email=?", (email,)).fetchone()
+            if not row:
+                session.pop("reset_email", None)
+                flash("OTP session khatam ho gaya hai. Dobara forgot password karein.", "error")
+                return redirect(url_for("forgot"))
+            attempts = int(row["attempts"] or 0) + 1
+            conn.execute("UPDATE pending_resets SET attempts=? WHERE email=?", (attempts, email))
+            conn.commit()
+            if attempts > 3:
+                conn.execute("DELETE FROM pending_resets WHERE email=?", (email,))
                 conn.commit()
-            finally:
-                conn.close()
-            for k in ("reset_email", "reset_otp", "reset_expires", "reset_attempts"):
-                session.pop(k, None)
-            flash("Password reset ho gaya hai. Ab login karein.", "success")
-            return redirect(url_for("login"))
+                session.pop("reset_email", None)
+                flash("Too many attempts. Try again.", "error")
+                return redirect(url_for("forgot"))
+            # v6.3 (H1): reset OTP ki expiry check karo.
+            expires = row["expires"] or ""
+            if expires:
+                try:
+                    if datetime.now() > datetime.fromisoformat(expires):
+                        conn.execute("DELETE FROM pending_resets WHERE email=?", (email,))
+                        conn.commit()
+                        session.pop("reset_email", None)
+                        flash("OTP expire ho gaya hai. Dobara forgot password karein.", "error")
+                        return redirect(url_for("forgot"))
+                except Exception:
+                    pass
+            if entered != row["otp"]:
+                flash("Incorrect OTP.", "error")
+            elif not strong_password(new_pwd):
+                flash("Password must be 8+ chars, include 1 uppercase & 1 number.", "error")
+            else:
+                # v6.6 (S2): password badalte hi session_version bump — saari
+                # purani sessions (doosre devices) turant khatam.
+                conn.execute("UPDATE users SET password=?, session_version=session_version+1 WHERE email=?",
+                             (generate_password_hash(new_pwd), email))
+                conn.execute("DELETE FROM pending_resets WHERE email=?", (email,))
+                conn.commit()
+                _audit(email, "password_reset", email)
+                session.pop("reset_email", None)
+                flash("Password reset ho gaya hai. Ab login karein.", "success")
+                return redirect(url_for("login"))
+        finally:
+            conn.close()
     return render_template("reset.html", csrf_token=_csrf_token())
 
-@app.route("/logout")
+@app.route("/logout", methods=["GET", "POST"])
 def logout():
-    session.clear()
-    return redirect(url_for("login"))
+    # v6.7: logout sirf POST se (GET link se logout CSRF hota tha — koi bhi
+    # page user ko logout karwa sakta tha). GET aaye to dashboard par bhejo.
+    if request.method == "POST":
+        if not _csrf_ok():
+            return redirect(url_for("dashboard"))
+        session.clear()
+        return redirect(url_for("login"))
+    return redirect(url_for("dashboard"))
 
 # ---------- API Tools ----------
 
@@ -1302,11 +2529,12 @@ def api_analyze():
     channel_name = _cap_text(data.get("channel"), 200)
     if not channel_name:
         return jsonify({"error": "Pehle channel ka naam likhein"})
-    ok, lim = free_limit_ok("analyze", 10)
+    # v6.7: key check limit se pehle (key missing ho to use zaya nahi hota).
+    if not YOUTUBE_API_KEY or yt_build is None:
+        return jsonify({"error": "Analyzer abhi available nahi hai — thodi der mein dobara try karein."})
+    ok, lim = free_limit_ok("analyze")
     if not ok:
         return lim
-    if not YOUTUBE_API_KEY or yt_build is None:
-        return jsonify({"error": "YouTube API key set nahi hai, is liye channel stats nahi dikh sakte. .env mein YOUTUBE_API_KEY daalein."})
     try:
         yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         cid = resolve_channel_id(yt, channel_name)
@@ -1372,6 +2600,7 @@ def api_analyze():
         result_text = (f"Channel: {ch['name']}\nSubscribers: {ch['subs']:,}\n"
                        f"Total Views: {ch['views']:,}\nTotal Videos: {ch['videos']:,}\n"
                        f"Score: {score}/100\n\n{ai_report}")
+        _record_usage(session.get("email", ""))
         return jsonify({
             "channel": ch, "stats": stats, "top_videos": top_videos,
             "score": score, "strengths": strengths, "weaknesses": weaknesses,
@@ -1392,11 +2621,12 @@ def api_compare():
     c2_name = _cap_text(data.get("channel2"), 200)
     if not c1_name or not c2_name:
         return jsonify({"error": "Dono channels ke naam likhein"})
-    ok, lim = free_limit_ok("compare", 10)
+    # v6.7: key check limit se pehle.
+    if not YOUTUBE_API_KEY or yt_build is None:
+        return jsonify({"error": "Compare abhi available nahi hai — thodi der mein dobara try karein."})
+    ok, lim = free_limit_ok("compare")
     if not ok:
         return lim
-    if not YOUTUBE_API_KEY or yt_build is None:
-        return jsonify({"error": "YouTube API key set nahi hai."})
     try:
         yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         out = []
@@ -1405,6 +2635,8 @@ def api_compare():
             if not cid:
                 return jsonify({"error": f"Channel nahi mila: {name}"})
             ch = fetch_channel(yt, cid)
+            if not ch:
+                return jsonify({"error": f"Channel nahi mila: {name}"})
             score, avg_views, vps = compute_score(ch)
             ch["score"] = score
             ch["avg_views"] = avg_views
@@ -1437,6 +2669,7 @@ def api_compare():
                        f"{a['name']} ko {b['name']} ki strategy copy nahi, adapt karni chahiye.")
         else:
             verdict = "Dono barabar hain - farq sirf niche aur audience mein hai."
+        _record_usage(session.get("email", ""))
         return jsonify({"a": a, "b": b, "rows": rows, "verdict": verdict})
     except Exception as e:
         print(f"compare error: {e}")
@@ -1448,9 +2681,12 @@ def api_trending():
     err = require_login()
     if err:
         return err
-    ok, lim = free_limit_ok("trending", 10)
-    if not ok:
-        return lim
+    # v6.6: dashboard har load par trending mangta hai — free budget se bahar.
+    # Sirf IP rate limit (30/ghanta) taake abuse na ho.
+    # v6.7 CRITICAL FIX: pehle ulta tha (if not rate_limited) jis se pehli 30
+    # requests hamesha 429 deti thin — dashboard trending kabhi load nahi hota tha.
+    if rate_limited(get_client_ip(), "trending_api", limit=30, window=3600):
+        return jsonify({"error": "Bohat zyada requests — thodi der baad dobara try karein."}), 429
     videos = []
     note = ""
     if YOUTUBE_API_KEY and yt_build is not None:
@@ -1472,7 +2708,7 @@ def api_trending():
             print(f"trending videos error: {e}")
             note = "YouTube trending nahi mila - thodi der mein dobara try karein."
     else:
-        note = "YouTube API key set nahi hai - sirf AI niches dikhaye ja rahe hain."
+        note = "Trending videos abhi available nahi hain - sirf AI niches dikhaye ja rahe hain."
     # v6.3 (H3): niches 3 ghante ke server cache se - har load par Gemini call nahi.
     niches = get_trending_niches()
     if not isinstance(niches, list):
@@ -1495,12 +2731,12 @@ def api_ideas():
     niche = _cap_text(data.get("niche"), 500)
     if not niche:
         return jsonify({"error": "Niche likhein, jaise: AI Tools, Cooking, Gaming"})
-    ok, lim = free_limit_ok("ideas", 10)
-    if not ok:
-        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
+    ok, lim = free_limit_ok("ideas")
+    if not ok:
+        return lim
     ideas = gemini_generate(
         f"Niche: {niche}. Is niche ke liye 10 viral YouTube video ideas do. "
         "Har idea mein: title (clickable, curiosity wala), hook (pehle 5 second mein kya bolein), "
@@ -1509,7 +2745,8 @@ def api_ideas():
         "[{\"title\": \"...\", \"hook\": \"...\", \"thumbnail\": \"...\"}]",
         json_mode=True)
     if not isinstance(ideas, list) or not ideas:
-        return jsonify({"error": "AI se ideas nahi ban sake. GEMINI_API_KEY check karein aur dobara try karein."})
+        return jsonify({"error": "AI se ideas nahi ban sake. Thodi der mein dobara try karein."})
+    _record_usage(session.get("email", ""))
     return jsonify({"niche": niche, "ideas": ideas[:10]})
 
 @app.route("/api/script", methods=["POST"])
@@ -1524,12 +2761,12 @@ def api_script():
     style = _cap_text(data.get("style") or "Educational", 50)
     if not topic:
         return jsonify({"error": "Topic likhein"})
-    ok, lim = free_limit_ok("script", 10)
-    if not ok:
-        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
+    ok, lim = free_limit_ok("script")
+    if not ok:
+        return lim
     script = gemini_generate(
         f"Topic: {topic}. Duration: {duration}. Style: {style}. "
         "Ek poora YouTube video script Roman Urdu mein likho. "
@@ -1540,7 +2777,8 @@ def api_script():
         "\"full_script\": \"poora script ek saath, bolne layak\"}",
         json_mode=True)
     if not isinstance(script, dict) or not script.get("full_script"):
-        return jsonify({"error": "AI se script nahi ban saka. GEMINI_API_KEY check karein aur dobara try karein."})
+        return jsonify({"error": "AI se script nahi ban saka. Thodi der mein dobara try karein."})
+    _record_usage(session.get("email", ""))
     return jsonify({"topic": topic, "duration": duration, **script})
 
 @app.route("/api/seo", methods=["POST"])
@@ -1553,12 +2791,12 @@ def api_seo():
     topic = _cap_text(data.get("topic"), 500)
     if not topic:
         return jsonify({"error": "Topic likhein"})
-    ok, lim = free_limit_ok("seo", 10)
-    if not ok:
-        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
+    ok, lim = free_limit_ok("seo")
+    if not ok:
+        return lim
     seo = gemini_generate(
         f"Topic: {topic}. YouTube SEO package Roman Urdu/English mix mein do. "
         "JSON object do: {\"titles\": [5 clickable titles], "
@@ -1566,7 +2804,8 @@ def api_seo():
         "\"tags\": [15 tags], \"tips\": [4 short SEO tips]}",
         json_mode=True)
     if not isinstance(seo, dict) or not seo.get("titles"):
-        return jsonify({"error": "AI se SEO package nahi ban saka. GEMINI_API_KEY check karein."})
+        return jsonify({"error": "AI se SEO package nahi ban saka. Thodi der mein dobara try karein."})
+    _record_usage(session.get("email", ""))
     return jsonify({"topic": topic, **seo})
 
 @app.route("/api/check", methods=["POST"])
@@ -1581,7 +2820,7 @@ def api_check():
         return jsonify({"error": "Script ya text paste karein"})
     if len(text) > 5000:
         return jsonify({"error": "Text 5000 characters se zyada nahi ho sakta."})
-    ok, lim = free_limit_ok("check", 10)
+    ok, lim = free_limit_ok("check")
     if not ok:
         return lim
     # Python keyword scan - copyright risk ke liye (sirf waqai risky alfaz).
@@ -1616,6 +2855,7 @@ def api_check():
         result["copyright_risk"] = "Medium"
         result.setdefault("copyright_notes", []).append(
             f"Risky words mile: {', '.join(found)} - inhe hata dein ya apna content likhein.")
+    _record_usage(session.get("email", ""))
     return jsonify({**result, "seo_score": seo_score, "checks": checks,
                     "risky_words_found": found,
                     "note": "Ye check AI ka andaza hai - final faisla khud source verify karke karein."})
@@ -1635,12 +2875,12 @@ def api_planner():
     days = max(1, min(30, days))
     if not niche:
         return jsonify({"error": "Niche likhein"})
-    ok, lim = free_limit_ok("planner", 10)
-    if not ok:
-        return lim
     _ke = ai_key_error()
     if _ke:
         return _ke
+    ok, lim = free_limit_ok("planner")
+    if not ok:
+        return lim
     plan = gemini_generate(
         f"Niche: {niche}. {days} din ka YouTube content calendar banao. "
         "Har din: title, format (Short ya Long), hook (pehle 5 sec). "
@@ -1648,7 +2888,8 @@ def api_planner():
         "[{\"day\": 1, \"title\": \"...\", \"format\": \"Short/Long\", \"hook\": \"...\"}]",
         json_mode=True)
     if not isinstance(plan, list) or not plan:
-        return jsonify({"error": "AI se calendar nahi ban saka. GEMINI_API_KEY check karein."})
+        return jsonify({"error": "AI se calendar nahi ban saka. Thodi der mein dobara try karein."})
+    _record_usage(session.get("email", ""))
     return jsonify({"niche": niche, "days": days, "plan": plan[:days]})
 
 @app.route("/api/chat", methods=["POST"])
@@ -1661,9 +2902,11 @@ def api_chat():
     message = _cap_text(data.get("message"), 1000)
     if not message:
         return jsonify({"error": "Pehle message likhein"})
-    ok, lim = free_limit_ok("chat", 10)
-    if not ok:
-        return lim
+    pro_err = _require_pro()  # v6.6: AI Chat coach sirf Pro ke liye
+    if pro_err:
+        return pro_err
+    # v6.7: Pro-only hai — free_limit_ok yahan dead code tha (free user pehle
+    # hi 403 pa chuka hota hai; Pro user ke liye unlimited hai).
     _ke = ai_key_error()
     if _ke:
         return _ke
@@ -1677,7 +2920,7 @@ def api_chat():
         "No boring lecture, seedha action steps do. Puraani baat-cheet:\n"
         f"{convo}\nCoach:")
     if not reply:
-        reply = "AI se jawab nahi aa saka. GEMINI_API_KEY check karein aur dobara try karein."
+        reply = "AI se jawab nahi aa saka. Thodi der mein dobara try karein."
     history.append({"role": "assistant", "content": (reply or "")[:300]})
     session["chat_history"] = history[-6:]
     return jsonify({"reply": reply, "history": history})
@@ -1687,6 +2930,9 @@ def api_chat_history():
     err = require_login()
     if err:
         return err
+    pro_err = _require_pro()  # v6.6: AI Chat coach sirf Pro ke liye
+    if pro_err:
+        return pro_err
     return jsonify({"history": session.get("chat_history", [])})
 
 @app.route("/api/subtitles", methods=["POST"])
@@ -1699,9 +2945,6 @@ def api_subtitles():
     text = _cap_text(data.get("text"), 6000)
     if not text:
         return jsonify({"error": "Script paste karein"})
-    ok, lim = free_limit_ok("subtitles", 10)
-    if not ok:
-        return lim
     sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", text.replace("\n", " ")) if s.strip()]
     if not sentences:
         sentences = [text]
@@ -1732,15 +2975,16 @@ def api_trends():
     kw = _cap_text(data.get("keyword"), 100)
     if not kw:
         return jsonify({"error": "Keyword required"})
-    ok, lim = free_limit_ok("trends", 10)
+    if TrendReq is None:
+        return jsonify({"error": "Google Trends abhi available nahi hai — thodi der mein dobara try karein."})
+    ok, lim = free_limit_ok("trends")
     if not ok:
         return lim
-    if TrendReq is None:
-        return jsonify({"error": "pytrends install nahi hai."})
     last_err = ""
     for attempt in range(3):
         try:
-            pytrends = TrendReq(hl="en-US", tz=360, timeout=(10, 30))
+            # v6.7: tz=300 (UTC+5, PKT) — pehle 360 (UTC+6) ghalat tha.
+            pytrends = TrendReq(hl="en-US", tz=300, timeout=(10, 30))
             pytrends.build_payload([kw], timeframe="today 3-m")
             df = pytrends.interest_over_time()
             if df.empty:
@@ -1753,6 +2997,7 @@ def api_trends():
                     related = top["query"].tolist()[:8]
             except Exception:
                 related = []
+            _record_usage(session.get("email", ""))
             return jsonify({"dates": df.index.strftime("%Y-%m-%d").tolist(),
                             "values": df[kw].tolist(), "keyword": kw,
                             "related_queries": related})
@@ -1774,11 +3019,12 @@ def api_voiceover():
         lang = "ur"  # sirf ur/en allowed, galat lang kabhi crash na kare
     if not text:
         return jsonify({"error": "Pehle text likhein"})
-    ok, lim = free_limit_ok("voiceover", 10)
-    if not ok:
-        return lim
+    pro_err = _require_pro()  # v6.6: Voiceover Studio sirf Pro ke liye
+    if pro_err:
+        return pro_err
+    # v6.7: Pro-only hai — free_limit_ok yahan dead code tha.
     if gTTS is None:
-        return jsonify({"error": "gTTS install nahi hai."})
+        return jsonify({"error": "Voiceover abhi available nahi hai — thodi der mein dobara try karein."})
     try:
         os.makedirs("static/voices", exist_ok=True)
         # v6.3 (H4): 1 ghante se purani voice files delete karo - disk na bhare.
@@ -1823,7 +3069,7 @@ def api_voiceover():
 @app.route("/api/health", methods=["GET"])
 def api_health():
     # v6.3 (M25): public health mein config flags nahi - sirf ok/version.
-    return jsonify({"ok": True, "version": "v6.5"})
+    return jsonify({"ok": True, "version": "v6.7"})
 
 # ---------- My Library: per-user saved items (sirf apna data) ----------
 
@@ -1982,7 +3228,7 @@ def api_thumbnail():
         topic = _cap_text(data.get("script") or data.get("topic"), 2000)
         if not title and not topic:
             return jsonify({"error": "Title ya script/topic likhein"})
-        ok, lim = free_limit_ok("thumbnail", 10)
+        ok, lim = free_limit_ok("thumbnail")
         if not ok:
             return lim
         subject = title or topic[:120]
@@ -2005,9 +3251,12 @@ def api_thumbnail():
             # Plain text mila - use fallback structure lekin text bhi dikhao
             fb = _thumb_fallback(title, topic)
             fb["ai_notes"] = result["_text"][:1500]
+            _record_usage(session.get("email", ""))
             return jsonify({"title": subject, **fb})
         if not isinstance(result, dict) or not result.get("variations"):
+            _record_usage(session.get("email", ""))
             return jsonify({"title": subject, **_thumb_fallback(title, topic)})
+        _record_usage(session.get("email", ""))
         return jsonify({"title": subject, **result})
     except Exception as e:
         print(f"thumbnail error: {e}")
@@ -2024,7 +3273,7 @@ def api_hooks():
         topic = _cap_text(data.get("topic"), 500)
         if not topic:
             return jsonify({"error": "Topic likhein"})
-        ok, lim = free_limit_ok("hooks", 10)
+        ok, lim = free_limit_ok("hooks")
         if not ok:
             return lim
         _ke = ai_key_error()
@@ -2043,9 +3292,12 @@ def api_hooks():
         if isinstance(result, dict) and "_text" in result:
             lines = [l.strip("-• ") for l in result["_text"].split("\n") if len(l.strip()) > 10]
             hooks = [{"hook": l, "type": "Curiosity"} for l in lines[:10]]
+            _record_usage(session.get("email", ""))
             return jsonify({"topic": topic, "hooks": hooks})
         if not isinstance(result, dict) or not result.get("hooks"):
+            _record_usage(session.get("email", ""))
             return jsonify({"topic": topic, "hooks": result.get("hooks", []) if isinstance(result, dict) else []})
+        _record_usage(session.get("email", ""))
         return jsonify({"topic": topic, "hooks": result["hooks"][:10]})
     except Exception as e:
         print(f"hooks error: {e}")
@@ -2062,7 +3314,7 @@ def api_titles():
         topic = _cap_text(data.get("topic"), 500)
         if not topic:
             return jsonify({"error": "Topic likhein"})
-        ok, lim = free_limit_ok("titles", 10)
+        ok, lim = free_limit_ok("titles")
         if not ok:
             return lim
         _ke = ai_key_error()
@@ -2079,9 +3331,12 @@ def api_titles():
         if isinstance(result, dict) and "_text" in result:
             lines = [l.strip("-• 0123456789. ") for l in result["_text"].split("\n") if len(l.strip()) > 10]
             titles = [{"title": l, "ctr": 75, "reason": "AI se score nahi mila - manual check karein."} for l in lines[:10]]
+            _record_usage(session.get("email", ""))
             return jsonify({"topic": topic, "titles": titles})
         if not isinstance(result, dict) or not result.get("titles"):
+            _record_usage(session.get("email", ""))
             return jsonify({"topic": topic, "titles": []})
+        _record_usage(session.get("email", ""))
         return jsonify({"topic": topic, "titles": result["titles"][:10]})
     except Exception as e:
         print(f"titles error: {e}")
@@ -2100,9 +3355,10 @@ def api_editor():
         duration = _cap_text(data.get("duration") or "5 min", 50)
         if not script:
             return jsonify({"error": "Script paste karein"})
-        ok, lim = free_limit_ok("editor", 10)
-        if not ok:
-            return lim
+        pro_err = _require_pro()  # v6.6: Editor Plan download sirf Pro ke liye
+        if pro_err:
+            return pro_err
+        # v6.7: Pro-only hai — free_limit_ok yahan dead code tha.
         _ke = ai_key_error()
         if _ke:
             return _ke
@@ -2146,7 +3402,7 @@ def api_retention():
         script = _cap_text(data.get("script"), 6000)
         if not script:
             return jsonify({"error": "Script paste karein"})
-        ok, lim = free_limit_ok("retention", 10)
+        ok, lim = free_limit_ok("retention")
         if not ok:
             return lim
         words = len(script.split())
@@ -2174,12 +3430,15 @@ def api_retention():
                        "Har 30 second mein ek visual ya sawal badlein.",
                        "End mein agle video ka teaser dein."]})
         if isinstance(result, dict) and "_text" in result:
+            _record_usage(session.get("email", ""))
             return jsonify({"score": base, "weak_points": [], "drop_points": [],
                             "fixes": ["AI detail nahi de saka - pacing tips: hook mazboot karein, har 30 sec visual badlein."],
                             "ai_notes": result["_text"][:1500]})
         if not isinstance(result, dict):
+            _record_usage(session.get("email", ""))
             return jsonify({"score": base, "weak_points": [], "drop_points": [], "fixes": []})
         result.setdefault("score", base)
+        _record_usage(session.get("email", ""))
         return jsonify(result)
     except Exception as e:
         print(f"retention error: {e}")
@@ -2198,9 +3457,6 @@ def api_publish():
         description = _cap_text(data.get("description"), 5000)
         tags_raw = _cap_text(data.get("tags"), 2000)
         thumb_text = _cap_text(data.get("thumbnail_text"), 100)
-        ok, lim = free_limit_ok("publish", 10)
-        if not ok:
-            return lim
         tags = [t.strip() for t in re.split(r"[,\n]", tags_raw) if t.strip()]
         checks = []
         def add(label, passed, tip):
@@ -2250,9 +3506,6 @@ def api_viral_score():
         niche = _cap_text(data.get("niche"), 100)
         if not title:
             return jsonify({"error": "Title likhein"})
-        ok, lim = free_limit_ok("viral-score", 10)
-        if not ok:
-            return lim
         score = 40
         improvements = []
         t = title.lower()
