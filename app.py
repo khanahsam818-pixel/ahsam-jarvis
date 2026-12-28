@@ -128,37 +128,52 @@ import smtplib
 import threading
 import ipaddress
 import urllib.request
+import gzip as _gzip
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response, g
 from werkzeug.security import generate_password_hash, check_password_hash
 
-try:
-    from gtts import gTTS
-except Exception:
-    gTTS = None
-try:
-    from googleapiclient.discovery import build as yt_build
-except Exception:
-    yt_build = None
-try:
-    from google import genai as genai_lib
-except Exception:
-    genai_lib = None
-try:
-    from pytrends.request import TrendReq
-except Exception:
-    TrendReq = None
-try:
-    import stripe
-except Exception:
-    stripe = None
-try:
-    import psycopg2
-    import psycopg2.extras
-except Exception:
-    psycopg2 = None
+# v6.9.1 SPEED: heavy libraries boot par import NAHI hoti — PythonAnywhere
+# free worker idle ke baad dobara start hota hai aur ye imports (google,
+# pytrends, gtts, stripe) pehli request ko minute tak slow kar dete thay.
+# Har library sirf apne feature ke pehle use par load hoti hai; test doubles
+# (module global par seedha set) bhi pehle ki tarah kaam karte hain.
+gTTS = None
+yt_build = None
+genai_lib = None
+TrendReq = None
+stripe = None
+psycopg2 = None
+_LAZY_FAILED = set()
+
+def _lazy(name):
+    """Heavy library pehle use par load karo; fail ho to None (feature
+    pehle ki tarah 'available nahi' jawab deta hai, page kabhi nahi tootta)."""
+    global gTTS, yt_build, genai_lib, TrendReq, stripe, psycopg2
+    current = {"gTTS": gTTS, "yt_build": yt_build, "genai_lib": genai_lib,
+               "TrendReq": TrendReq, "stripe": stripe, "psycopg2": psycopg2}[name]
+    if current is not None or name in _LAZY_FAILED:
+        return current
+    try:
+        if name == "gTTS":
+            from gtts import gTTS as _m; gTTS = _m
+        elif name == "yt_build":
+            from googleapiclient.discovery import build as _m; yt_build = _m
+        elif name == "genai_lib":
+            from google import genai as _m; genai_lib = _m
+        elif name == "TrendReq":
+            from pytrends.request import TrendReq as _m; TrendReq = _m
+        elif name == "stripe":
+            import stripe as _m; stripe = _m
+        elif name == "psycopg2":
+            import psycopg2 as _m; import psycopg2.extras; psycopg2 = _m
+    except Exception:
+        _LAZY_FAILED.add(name)
+        return None
+    return {"gTTS": gTTS, "yt_build": yt_build, "genai_lib": genai_lib,
+            "TrendReq": TrendReq, "stripe": stripe, "psycopg2": psycopg2}[name]
 
 try:
     from dotenv import load_dotenv
@@ -216,6 +231,25 @@ def _security_headers(resp):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    # v6.9.1 SPEED: static files browser cache mein (pehle no-cache tha —
+    # har page par CSS/favicon dobara download hota tha). Version query
+    # (?v=6.9.1) templates mein hai, naya design stale nahi hoga.
+    if (request.path or "").startswith("/static/"):
+        resp.headers["Cache-Control"] = "public, max-age=604800"
+    # v6.9.1 SPEED: gzip — landing 25KB se ~7.5KB, slow net par tez khule.
+    try:
+        if (resp.status_code == 200 and not resp.direct_passthrough
+                and "gzip" in (request.headers.get("Accept-Encoding") or "")
+                and not resp.headers.get("Content-Encoding")
+                and (resp.mimetype or "").startswith(("text/", "application/json", "application/javascript", "image/svg"))):
+            data = resp.get_data()
+            if len(data) > 1024:
+                resp.set_data(_gzip.compress(data, compresslevel=6))
+                resp.headers["Content-Encoding"] = "gzip"
+                resp.headers["Content-Length"] = str(len(resp.get_data()))
+                resp.headers["Vary"] = "Accept-Encoding"
+    except Exception:
+        pass
     return resp
 
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
@@ -231,9 +265,7 @@ STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY", "")
 STRIPE_PRICE_ID = os.getenv("STRIPE_PRICE_ID", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
-STRIPE_CONFIGURED = bool(stripe is not None and STRIPE_SECRET_KEY and STRIPE_PRICE_ID)
-if stripe is not None and STRIPE_SECRET_KEY:
-    stripe.api_key = STRIPE_SECRET_KEY
+STRIPE_CONFIGURED = bool(STRIPE_SECRET_KEY and STRIPE_PRICE_ID)
 
 # ---------- v6.9: Plans + pricing (single source of truth) ----------
 # Regular: $60/month, $362 (6 month), $723 (1 year).
@@ -271,7 +303,7 @@ def _approved_paid_count():
         return 0
 
 
-def _pricing_state():
+def _pricing_state(fresh=False):
     """v6.9: current pricing — first-50 offer on/off + har plan ki
     payable USD/PKR raqam. Templates aur payment API dono yahin se lete
     hain taake page par dikhai dene wali aur charge hone wali raqam
@@ -295,7 +327,7 @@ def _pricing_state():
 
 def _plan_payable_pkr(plan_key):
     """Is waqt is plan ki asal payable PKR raqam (offer ke hisaab se)."""
-    state = _pricing_state()
+    state = _pricing_state(fresh=True)
     plan = state["plans"].get(plan_key) or state["plans"]["monthly"]
     return plan["payable_pkr"]
 FREE_DAILY_LIMIT = 10  # free users: roz 10 TOTAL AI uses (sab tools mila kar)
@@ -366,7 +398,7 @@ class _Conn:
                 if "RETURNING" not in low:
                     pg_sql = pg_sql + " RETURNING id"
                     returning_id = True
-            cur = self._raw.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur = self._raw.cursor(cursor_factory=_lazy('psycopg2').extras.RealDictCursor)
             cur.execute(pg_sql, params)
             lastrowid = None
             if returning_id:
@@ -385,16 +417,20 @@ class _Conn:
 
 def get_db():
     if USE_POSTGRES:
-        if psycopg2 is None:
+        pg = _lazy("psycopg2")
+        if pg is None:
             raise RuntimeError("DATABASE_URL set hai lekin psycopg2 install nahi hai.")
-        raw = psycopg2.connect(DATABASE_URL, sslmode="require")
+        raw = pg.connect(DATABASE_URL, sslmode="require")
         return _Conn(raw)
     # v6.3 (H11): WAL mode + 30s lock timeout - do users ek saath likhein to
     # "database is locked" 500 na aaye.
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    # v6.9.1 SPEED: journal_mode=WAL har connection par chalana write-lock
+    # leta tha — WAL DB file ki permanent setting hai, init_db mein ek dafa.
     try:
-        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA synchronous=NORMAL")
     except Exception:
         pass
     return _Conn(conn)
@@ -413,6 +449,11 @@ def _table_columns(conn, table):
 
 def init_db():
     conn = get_db()
+    if not USE_POSTGRES:
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+        except Exception:
+            pass
     id_def = "id SERIAL PRIMARY KEY" if USE_POSTGRES else "id INTEGER PRIMARY KEY AUTOINCREMENT"
     conn.execute('''CREATE TABLE IF NOT EXISTS users
                  (email TEXT PRIMARY KEY, name TEXT, password TEXT,
@@ -651,7 +692,7 @@ def _geo_lookup_api(ip):
     """ip-api.com (free, no key) — sirf background thread se, 2 second timeout."""
     try:
         url = GEO_API_URL.format(ip=ip)
-        req = urllib.request.Request(url, headers={"User-Agent": "AHSAM-JARVIS/6.9"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AHSAM-JARVIS/6.9.1"})
         with urllib.request.urlopen(req, timeout=2) as r:
             data = json.loads(r.read().decode("utf-8", "replace"))
         if data.get("status") == "success":
@@ -735,19 +776,27 @@ def _track_visit():
         device, browser, os_name = _parse_user_agent(ua)
         email = session.get("email") or None
         private = _is_private_ip(ip)
-        conn = get_db()
-        try:
-            cur = conn.execute(
-                "INSERT INTO visits (ts, path, ip, country, city, device, browser, os, email, user_agent) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), path[:200], (ip or "")[:64],
-                 "Unknown", "", device, browser, os_name, email, ua))
-            conn.commit()
-            visit_id = cur.lastrowid
-        finally:
-            conn.close()
-        if not private and visit_id:
-            threading.Thread(target=_geo_worker, args=(visit_id, ip), daemon=True).start()
+        # v6.9.1 SPEED: visit insert+commit page se pehle hota tha — DB lock
+        # ho to page ruk jata tha. Ab poora kaam background thread mein,
+        # analytics waisa hi, page kabhi intezaar nahi karta.
+        def _save_visit():
+            try:
+                conn = get_db()
+                try:
+                    cur = conn.execute(
+                        "INSERT INTO visits (ts, path, ip, country, city, device, browser, os, email, user_agent) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), path[:200], (ip or "")[:64],
+                         "Unknown", "", device, browser, os_name, email, ua))
+                    conn.commit()
+                    visit_id = cur.lastrowid
+                finally:
+                    conn.close()
+                if not private and visit_id:
+                    _geo_worker(visit_id, ip)
+            except Exception as e:
+                print(f"visit save error: {e}")
+        threading.Thread(target=_save_visit, daemon=True).start()
     except Exception as e:
         print(f"visit track error: {e}")
 
@@ -839,9 +888,10 @@ def _fmt_date(dt):
         return "—"
 
 def gemini_client():
-    if not GEMINI_API_KEY or genai_lib is None:
+    lib = _lazy("genai_lib")
+    if not GEMINI_API_KEY or lib is None:
         return None
-    return genai_lib.Client(api_key=GEMINI_API_KEY)
+    return lib.Client(api_key=GEMINI_API_KEY)
 
 def gemini_models_to_try(client):
     """Available flash models auto-detect karo; naye models pehle, purane fallback."""
@@ -1435,9 +1485,9 @@ def api_public_analyze():
         ok, lim = public_limit_ok("analyze", 3)
         if not ok:
             return lim
-        if not YOUTUBE_API_KEY or yt_build is None:
+        if not YOUTUBE_API_KEY or _lazy("yt_build") is None:
             return jsonify({"error": "Analyzer abhi available nahi hai - thodi der mein dobara try karein."})
-        yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
+        yt = _lazy("yt_build")("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         cid = resolve_channel_id(yt, channel_name)
         if not cid:
             return jsonify({"error": "Channel nahi mila, @handle ya sahi naam likhein"})
@@ -1633,9 +1683,13 @@ def api_create_checkout():
         return csrf_api_error()
     if not STRIPE_CONFIGURED:
         return jsonify({"error": "Payment abhi setup nahi hua hai. Admin se rabta karein, ya Easypaisa se manual Pro request bhejein."})
+    stripe_lib = _lazy("stripe")
+    if stripe_lib is None:
+        return jsonify({"error": "Payment abhi setup nahi hua hai. Admin se rabta karein, ya Easypaisa se manual Pro request bhejein."})
+    stripe_lib.api_key = STRIPE_SECRET_KEY
     try:
         email = session.get("email", "")
-        checkout = stripe.checkout.Session.create(
+        checkout = stripe_lib.checkout.Session.create(
             mode="subscription",
             customer_email=email,
             client_reference_id=email,
@@ -1653,12 +1707,13 @@ def api_stripe_webhook():
     """Stripe webhook: payment complete hote hi user ko Pro bana do.
     v6.3 (C1): webhook secret set nahi hai to 503 - unsigned event kabhi
     process nahi hota, warna koi bhi POST bhej kar free Pro le sakta tha."""
-    if stripe is None or not STRIPE_WEBHOOK_SECRET:
+    stripe_lib = _lazy("stripe")
+    if stripe_lib is None or not STRIPE_WEBHOOK_SECRET:
         return jsonify({"error": "Stripe webhook configure nahi hai."}), 503
     payload = request.get_data(as_text=True)
     sig = request.headers.get("Stripe-Signature", "")
     try:
-        event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
+        event = stripe_lib.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
     except Exception as e:
         print(f"stripe webhook signature error: {e}")
         return jsonify({"error": "Invalid signature"}), 400
@@ -2671,13 +2726,13 @@ def api_analyze():
     if not channel_name:
         return jsonify({"error": "Pehle channel ka naam likhein"})
     # v6.7: key check limit se pehle (key missing ho to use zaya nahi hota).
-    if not YOUTUBE_API_KEY or yt_build is None:
+    if not YOUTUBE_API_KEY or _lazy("yt_build") is None:
         return jsonify({"error": "Analyzer abhi available nahi hai — thodi der mein dobara try karein."})
     ok, lim = free_limit_ok("analyze")
     if not ok:
         return lim
     try:
-        yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
+        yt = _lazy("yt_build")("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         cid = resolve_channel_id(yt, channel_name)
         if not cid:
             return jsonify({"error": "Channel nahi mila, @handle ya sahi naam likhein"})
@@ -2763,13 +2818,13 @@ def api_compare():
     if not c1_name or not c2_name:
         return jsonify({"error": "Dono channels ke naam likhein"})
     # v6.7: key check limit se pehle.
-    if not YOUTUBE_API_KEY or yt_build is None:
+    if not YOUTUBE_API_KEY or _lazy("yt_build") is None:
         return jsonify({"error": "Compare abhi available nahi hai — thodi der mein dobara try karein."})
     ok, lim = free_limit_ok("compare")
     if not ok:
         return lim
     try:
-        yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
+        yt = _lazy("yt_build")("youtube", "v3", developerKey=YOUTUBE_API_KEY)
         out = []
         for name in (c1_name, c2_name):
             cid = resolve_channel_id(yt, name)
@@ -2830,9 +2885,9 @@ def api_trending():
         return jsonify({"error": "Bohat zyada requests — thodi der baad dobara try karein."}), 429
     videos = []
     note = ""
-    if YOUTUBE_API_KEY and yt_build is not None:
+    if YOUTUBE_API_KEY and _lazy("yt_build") is not None:
         try:
-            yt = yt_build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
+            yt = _lazy("yt_build")("youtube", "v3", developerKey=YOUTUBE_API_KEY)
             r = yt.videos().list(part="snippet,statistics", chart="mostPopular",
                                  regionCode="PK", maxResults=10).execute()
             for v in r.get("items", []):
@@ -3116,7 +3171,8 @@ def api_trends():
     kw = _cap_text(data.get("keyword"), 100)
     if not kw:
         return jsonify({"error": "Keyword required"})
-    if TrendReq is None:
+    trend_req = _lazy("TrendReq")
+    if trend_req is None:
         return jsonify({"error": "Google Trends abhi available nahi hai — thodi der mein dobara try karein."})
     ok, lim = free_limit_ok("trends")
     if not ok:
@@ -3125,7 +3181,7 @@ def api_trends():
     for attempt in range(3):
         try:
             # v6.7: tz=300 (UTC+5, PKT) — pehle 360 (UTC+6) ghalat tha.
-            pytrends = TrendReq(hl="en-US", tz=300, timeout=(10, 30))
+            pytrends = trend_req(hl="en-US", tz=300, timeout=(10, 30))
             pytrends.build_payload([kw], timeframe="today 3-m")
             df = pytrends.interest_over_time()
             if df.empty:
@@ -3164,7 +3220,8 @@ def api_voiceover():
     if pro_err:
         return pro_err
     # v6.7: Pro-only hai — free_limit_ok yahan dead code tha.
-    if gTTS is None:
+    tts_lib = _lazy("gTTS")
+    if tts_lib is None:
         return jsonify({"error": "Voiceover abhi available nahi hai — thodi der mein dobara try karein."})
     try:
         os.makedirs("static/voices", exist_ok=True)
@@ -3184,7 +3241,7 @@ def api_voiceover():
         saved = None
         for tld in ("com", "co.uk"):
             try:
-                tts = gTTS(text=text, lang=lang, slow=False, tld=tld, lang_check=False)
+                tts = tts_lib(text=text, lang=lang, slow=False, tld=tld, lang_check=False)
                 # v6.3 (H4): random naam - timestamp guess karke koi aur ki voice na khole.
                 filename = f"voice_{secrets.token_hex(8)}.mp3"
                 tts.save(os.path.join("static/voices", filename))
@@ -3210,7 +3267,7 @@ def api_voiceover():
 @app.route("/api/health", methods=["GET"])
 def api_health():
     # v6.3 (M25): public health mein config flags nahi - sirf ok/version.
-    return jsonify({"ok": True, "version": "v6.9"})
+    return jsonify({"ok": True, "version": "v6.9.1"})
 
 # ---------- My Library: per-user saved items (sirf apna data) ----------
 
