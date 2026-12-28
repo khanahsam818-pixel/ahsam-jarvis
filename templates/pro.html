@@ -4,149 +4,229 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<title>Pro — AHSAM JARVIS | Rs. 10,000/month</title>
-<meta name="description" content="AHSAM JARVIS Pro — unlimited YouTube tools: Voiceover Studio, Editor Plan, AI Chat coach. Monthly Rs. 10,000, 6-month Rs. 57,000, 1-year Rs. 111,600. Easypaisa se pay karein.">
+<title>Pro — AHSAM JARVIS | $36/month (First 50, 40% off)</title>
+<meta name="description" content="AHSAM JARVIS Pro — unlimited YouTube tools. Regular $60/month, first 50 customers 40% off: $36/month, $217 for 6 months, $434 for 1 year (approx Rs. 10,000 / 60,000 / 120,000). Easypaisa se 3 steps mein pay karein.">
 <meta property="og:title" content="AHSAM JARVIS Pro — Unlimited Creator Tools">
-<meta property="og:description" content="Voiceover Studio, Editor Plan download aur AI Chat coach — sab unlimited. Monthly Rs. 10,000, 6-month Rs. 57,000, 1-year Rs. 111,600.">
+<meta property="og:description" content="Voiceover Studio, Editor Plan aur AI Chat coach — sab unlimited. First 50 customers: $36/month (regular $60).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://Ahsamkhan.pythonanywhere.com/pro">
 <meta property="og:image" content="https://Ahsamkhan.pythonanywhere.com/static/og-image.png">
-<meta name="twitter:card" content="summary_large_image">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Product","name":"AHSAM JARVIS Pro","description":"Unlimited YouTube creator tools — Voiceover Studio, Editor Plan download, AI Chat coach.","brand":{"@type":"Brand","name":"AHSAM JARVIS"},"offers":[
-{"@type":"Offer","name":"Pro Monthly","price":"10000","priceCurrency":"PKR","availability":"https://schema.org/InStock"},
-{"@type":"Offer","name":"Pro 6 Month","price":"57000","priceCurrency":"PKR","availability":"https://schema.org/InStock"},
-{"@type":"Offer","name":"Pro 1 Year","price":"111600","priceCurrency":"PKR","availability":"https://schema.org/InStock"}]}
+{"@type":"Offer","name":"Pro Monthly (first 50, 40% off)","price":"36","priceCurrency":"USD","availability":"https://schema.org/InStock"},
+{"@type":"Offer","name":"Pro 6 Month (first 50, 40% off)","price":"217","priceCurrency":"USD","availability":"https://schema.org/InStock"},
+{"@type":"Offer","name":"Pro 1 Year (first 50, 40% off)","price":"434","priceCurrency":"USD","availability":"https://schema.org/InStock"}]}
 </script>
 <style>
-*{box-sizing:border-box;font-family:'Inter',sans-serif;margin:0;padding:0}
-body{background:linear-gradient(135deg,#0a0a1a,#12122e 55%,#1a0f2e);color:#fff;min-height:100vh}
-.wrap{max-width:860px;margin:0 auto;padding:32px 20px 60px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
-.brand{font-size:22px;font-weight:800}.brand span{color:#e50914}
-header a{color:#b8b8d0;text-decoration:none;font-weight:600}
-h1{font-size:34px;font-weight:800;margin-bottom:8px}
-.sub{color:#b8b8d0;font-size:16px;line-height:1.6;margin-bottom:28px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}
-@media(max-width:640px){.cards{grid-template-columns:1fr}}
-.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px}
-.card.pro{border:2px solid #e50914;box-shadow:0 0 30px rgba(229,9,20,.25)}
-.card h2{font-size:22px;margin-bottom:6px}
-.price{font-size:30px;font-weight:800;margin:10px 0}
-.price small{font-size:15px;color:#b8b8d0;font-weight:600}
-.card ul{list-style:none;line-height:2;color:#d4d4e0}
-.card ul li:before{content:"✓ ";color:#22c55e;font-weight:700}
-.btn{display:inline-block;background:linear-gradient(90deg,#e50914,#ec4899);color:#fff;border:none;padding:14px 26px;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;margin-top:14px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn-ghost{background:rgba(255,255,255,.1);color:#fff}
-.btn-whatsapp{background:#25d366;color:#fff}
-.note{color:#b8b8d0;font-size:14px;line-height:1.7;margin-top:14px}
-input,select{width:100%;padding:13px;background:#18181b;border:1px solid #3f3f46;border-radius:8px;color:#fff;font-size:15px;margin:8px 0;outline:none}
-input:focus,select:focus{border-color:#e50914}
-#msg{margin-top:14px;font-weight:600;display:none}
-.plan-pick{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
-.plan-pick label{flex:1;min-width:150px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;cursor:pointer;text-align:center}
-.plan-pick label:has(input:checked){border-color:#e50914;background:rgba(229,9,20,.12)}
-.plan-pick label.picked{border-color:#e50914;background:rgba(229,9,20,.12)}
-.plan-pick input{width:auto;margin:0 0 6px}
-.plan-pick .p-price{font-size:20px;font-weight:800}
-.plan-pick .p-save{font-size:12px;color:#22c55e;font-weight:700}
-footer{margin-top:36px;text-align:center;color:#8b8ba8;font-size:14px}
-footer a{color:#b8b8d0}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+body{background:#050507;color:#fff;line-height:1.6}
+.hero{padding:52px 0 6px;text-align:center}
+h1{font-size:clamp(32px,5vw,52px);font-weight:900;letter-spacing:-1px;line-height:1.14}
+.sub{color:#c9c9d1;max-width:700px;margin:14px auto 0;font-size:17px}
+.offer{display:inline-block;margin-top:18px;border:1px solid rgba(212,160,23,.5);background:rgba(212,160,23,.12);color:#ffe29a;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px}
+.buy{max-width:880px;margin:34px auto 0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(212,160,23,.35);border-radius:22px;padding:28px}
+.step{padding:22px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.step:first-child{padding-top:2px}.step:last-child{border-bottom:0;padding-bottom:2px}
+.step-head{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.step-num{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:linear-gradient(135deg,#ffe29a,#c9930a);color:#161006}
+.step-head h2{font-size:21px}
+.step-head p{color:#9a9aa5;font-size:14px}
+.plan-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plan-pick label{background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:18px 14px;cursor:pointer;text-align:center}
+.plan-pick label.picked{border-color:#d4a017;background:rgba(212,160,23,.12)}
+.plan-pick input{width:auto;margin-bottom:8px}
+.plan-pick .regular{color:#9a9aa5;text-decoration:line-through;font-weight:700;font-size:14px}
+.plan-pick .p-price{font-size:30px;font-weight:900}
+.plan-pick .p-pkr{color:#f2c14e;font-weight:800}
+.plan-pick .p-days{color:#9a9aa5;font-size:13.5px}
+.pay-box{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pay-cell{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;text-align:center}
+.pay-cell small{color:#9a9aa5;font-weight:800;letter-spacing:.1em;font-size:11.5px}
+.pay-cell .big{font-size:27px;font-weight:900;letter-spacing:.5px;margin:6px 0 2px;overflow-wrap:anywhere}
+.pay-cell .who{color:#c9c9d1;font-size:14px}
+.copy-btn{margin-top:12px;padding:10px 18px;font-size:14px}
+#txnId{width:100%;padding:15px 16px;font-size:17px;margin-top:4px}
+#txnBtn{width:100%;padding:16px;font-size:17px;margin-top:12px}
+.note{color:#9a9aa5;font-size:14px;line-height:1.7;margin-top:12px}
+.status-box{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;font-size:16px}
+.status-pill{display:inline-block;font-weight:900;border-radius:999px;padding:5px 14px;font-size:13px;letter-spacing:.06em;background:rgba(255,255,255,.10);color:#fff}
+.status-pill.pending{background:rgba(212,160,23,.20);color:#ffe29a;border:1px solid rgba(212,160,23,.55)}
+.status-pill.active{background:rgba(34,197,94,.18);color:#86efac;border:1px solid rgba(34,197,94,.5)}
+#msg{margin-top:14px;font-weight:700;display:none}
+.why{max-width:880px;margin:26px auto 0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:28px}
+.why ul{list-style:none;line-height:1.75;color:#e6e6ec;margin-top:14px}
+.why li{margin-bottom:12px;padding-left:26px;position:relative}
+.why li:before{content:"—";color:#f2c14e;font-weight:900;position:absolute;left:0}
+.honest{background:rgba(212,160,23,.10);border:1px solid rgba(212,160,23,.4);border-radius:14px;padding:16px;margin-top:18px;color:#ffe9b0;font-size:14.5px;line-height:1.7}
+.active-card{max-width:880px;margin:34px auto 0;text-align:center;background:rgba(212,160,23,.10);border:1px solid rgba(212,160,23,.5);border-radius:20px;padding:30px}
+.active-card .btn{padding:14px 24px;margin:14px 6px 0}
+@media(max-width:700px){.plan-pick,.pay-box{grid-template-columns:1fr}.buy,.why{padding:20px}.hero{padding-top:38px}}
 </style>
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
-<div class="wrap">
-<header><div class="brand">⚡ AHSAM <span>JARVIS</span></div><a href="/">← Home</a></header>
-<h1>Pro lo — unlimited use karo</h1>
-<p class="sub">Free mein roz 10 AI uses milte hain (sab tools mila kar). Pro mein sab kuch unlimited hai — Voiceover Studio, Editor Plan download aur AI Chat coach sirf Pro ke liye hain.</p>
+<nav class="aj-nav"><div class="aj-nav-in">
+<a class="aj-brand" href="/"><span class="aj-mark">AJ</span><span>AHSAM<small>JARVIS</small></span></a>
+<div class="aj-links">
+<a href="/#tools">Product</a><a href="/sample-report">Sample Report</a><a href="/pricing">Pricing</a>
+{% if logged_in %}<a href="/dashboard">Dashboard</a>{% else %}<a href="/login">Login</a>{% endif %}
+</div>
+<a class="btn aj-cta" href="{% if logged_in %}/dashboard{% else %}/signup{% endif %}">Start Free</a>
+</div></nav>
 
-{% if is_pro %}
-<div class="card pro"><h2>🎉 Aap pehle se Pro hain!</h2>
-<p class="sub">{% if plan_label %}Plan: <b style="color:#fff">{{ plan_label }}</b><br>{% endif %}{% if pro_until %}Valid until: <b style="color:#fff">{{ pro_until.strftime('%d %b %Y') }}</b>{% elif is_trial %}Trial: <b style="color:#fff">{% if trial_days_left == 0 %}Aaj aakhri din{% else %}{{ trial_days_left }} din baaki{% endif %}</b> — trial khatam hone se pehle Pro lein!{% endif %}<br>Aapka Pro plan active hai — sab kuch unlimited hai. Enjoy karein!</p>
-<a class="btn" href="/dashboard">Dashboard kholein →</a>
-<a class="btn btn-ghost" href="/pro/request">Meri Pro Request Dekhein</a></div>
+<main class="aj-wrap">
+<div class="hero">
+<span class="aj-badge">AHSAM JARVIS PRO</span>
+<h1>Pro lo — <span class="gold-text">sab unlimited.</span></h1>
+<p class="sub">Free mein roz 10 AI uses. Pro mein sab kuch unlimited — Voiceover Studio, Editor Plan download aur AI Chat coach sirf Pro ke liye.</p>
+{% if pricing.offer_active %}
+<div class="offer">First 50 customers — 40% OFF{% if pricing.remaining is not none %} · {{ pricing.remaining }} jagah baaki{% endif %}</div>
 {% else %}
-<div class="cards">
-<div class="card"><h2>Free</h2><div class="price">Rs. 0<small> / hamesha</small></div>
-<ul><li>Roz 10 AI uses (sab tools mila kar)</li><li>Channel Analyzer, Ideas, Script, SEO</li><li>Thumbnail Studio, Hooks, Titles</li><li>My Library — apna data save</li></ul>
-<a class="btn btn-ghost" href="/signup">Free Account Banao</a></div>
-<div class="card pro"><h2>Pro</h2><div class="price">Rs. 10,000<small> / month</small></div>
-<ul><li>Sab kuch unlimited</li><li>Voiceover Studio (Urdu/English AI voice)</li><li>Editor Plan download</li><li>AI Chat coach (growth coach)</li><li>Thumbnail Studio (4 styles)</li><li>Priority support</li></ul>
-<p class="note">6-month: <b style="color:#fff">Rs. 57,000</b> (5% off) • 1-year: <b style="color:#fff">Rs. 111,600</b> (7% off) — plan neeche chunein.</p>
-</div>
+<div class="offer">First-50 offer khatam — regular price chal rahi hai</div>
+{% endif %}
 </div>
 
-<div class="card">
-<h2>📱 Easypaisa se pay karein (manual)</h2>
-<p class="note">Plan chunein, phir neeche diye gaye Easypaisa number par us plan ki raqam bhejein. <b>WhatsApp par screenshot</b> bhej dein aur neeche apna <b>Transaction ID</b> bhi likh dein — payment check karke <b>usually chand ghanton mein Pro activate</b> kar diya jayega.</p>
+{% if is_pro and not is_trial %}
+<div class="active-card">
+<h2>Aap pehle se Pro hain</h2>
+<p class="sub">{% if plan_label %}Plan: <b style="color:#fff">{{ plan_label }}</b><br>{% endif %}{% if pro_until %}Valid until: <b style="color:#fff">{{ pro_until.strftime('%d %b %Y') }}</b><br>{% endif %}Sab kuch unlimited hai. Renew karna ho to neeche se naya plan le sakte hain — baaki din zaya nahi hote, expiry aage badh jati hai.</p>
+<a class="btn" href="/dashboard">Dashboard Kholein</a>
+<a class="btn ghost" href="/pro/request">Meri Pro Request</a>
+</div>
+{% elif is_trial %}
+<div class="active-card">
+<h2>7-day free Pro trial chal raha hai</h2>
+<p class="sub">{% if trial_days_left == 0 %}Aaj trial ka aakhri din hai.{% else %}{{ trial_days_left }} din baaki hain.{% endif %} Trial khatam hone se pehle Pro le lein taake unlimited use rukay nahi.</p>
+<a class="btn" href="/dashboard">Dashboard Kholein</a>
+</div>
+{% endif %}
+
+<div class="buy" id="buy">
+<div class="step">
+<div class="step-head"><span class="step-num">1</span><div><h2>Plan choose karein</h2><p>Ek click — amount khud set ho jayega.</p></div></div>
 <div class="plan-pick">
-<label><input type="radio" name="plan" value="monthly" checked><div><b>Monthly</b></div><div class="p-price">Rs. 10,000</div><div>30 din</div></label>
-<label><input type="radio" name="plan" value="six_month"><div><b>6 Month</b></div><div class="p-price">Rs. 57,000</div><div class="p-save">5% off — Rs. 3,000 bachayein</div></label>
-<label><input type="radio" name="plan" value="yearly"><div><b>1 Year</b></div><div class="p-price">Rs. 111,600</div><div class="p-save">7% off — Rs. 8,400 bachayein</div></label>
+{% for key, p in pricing.plans.items() %}
+<label data-plan="{{ key }}"><input type="radio" name="plan" value="{{ key }}" {% if key == selected_plan %}checked{% endif %}>
+<div><b>{{ p.label }}</b></div>
+{% if pricing.offer_active %}<div class="regular">Regular ${{ p.regular_usd }}</div>{% endif %}
+<div class="p-price">${{ p.payable_usd }}</div>
+<div class="p-pkr">Approx Rs. {{ "{:,}".format(p.payable_pkr) }}</div>
+<div class="p-days">{{ p.days }} din{% if pricing.offer_active %} · 40% off{% endif %}</div></label>
+{% endfor %}
 </div>
-<div style="background:rgba(37,211,102,.12);border:1px solid #25d366;border-radius:12px;padding:16px;margin:14px 0;text-align:center">
-<div style="color:#b8b8d0;font-size:14px">Easypaisa Number</div>
-<div style="font-size:26px;font-weight:800;letter-spacing:1px;margin:4px 0">03279435416</div>
-<div style="color:#b8b8d0;font-size:14px">Muhammad Ahsam</div>
-<button class="btn btn-whatsapp" style="margin-top:10px;padding:10px 20px;font-size:14px" onclick="copyNumber()">Number Copy Karein</button>
 </div>
-<a class="btn btn-whatsapp" href="https://wa.me/923279435416?text=Mujhe%20AHSAM%20JARVIS%20Pro%20chahiye.%20Mera%20email%20hai%3A%20{{ email|urlencode }}" target="_blank" rel="noopener">💬 WhatsApp par Screenshot Bhejein</a>
-{% if logged_in %}
-<input type="text" id="txnId" maxlength="12" placeholder="Transaction ID likhein — Easypaisa ki 9–12 digits wali ID (sirf numbers)" inputmode="numeric">
-<button class="btn btn-ghost" id="txnBtn" onclick="sendTxnId()">Transaction ID Bhejein</button>
-<p class="note">Pehle payment kiye baghair bhi request bhej sakte hain — request "awaiting payment" par jayegi aur 48 ghante mein expire ho jayegi. Transaction ID baad mein bhi submit kar sakte hain.</p>
-{% else %}
-<p class="note">Transaction ID bhejne ke liye pehle <a href="/login" style="color:#ff4d4d">login</a> karein ya <a href="/signup" style="color:#ff4d4d">free account</a> banayein.</p>
-{% endif %}
-<p style="margin-top:12px"><a href="/pro/request" style="color:#ff4d4d">📋 Meri Pro Request Dekhein</a></p>
-<div id="msg"></div>
-<div id="refBox" style="display:none;margin-top:14px"></div>
-</div>
-{% endif %}
 
-<p class="note">Card payment abhi available nahi hai — sirf Easypaisa se manual payment hoti hai. Aapke card ki details hamare paas kabhi nahi aati. Refund policy padhne ke liye <a href="/refund" style="color:#ff4d4d">Refund Policy</a> dekhein. Apni request ka status yahan dekhein: <a href="/pro/request" style="color:#ff4d4d">My Pro Request</a>.</p>
-<footer><a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms</a> • <a href="/refund">Refund Policy</a><br>© 2026 AHSAM JARVIS</footer>
+<div class="step">
+<div class="step-head"><span class="step-num">2</span><div><h2>Easypaisa par pay karein, Transaction ID likhein</h2><p>Number aur amount copy karein, pay karein, phir Transaction ID yahin likh dein.</p></div></div>
+<div class="pay-box">
+<div class="pay-cell"><small>EASYPAISA NUMBER</small><div class="big" id="epNumber">{{ easypaisa_number }}</div><div class="who">{{ easypaisa_name }}</div>
+<button type="button" class="btn ghost copy-btn" onclick="copyText('{{ easypaisa_number }}','Number copy ho gaya')">Number Copy Karein</button></div>
+<div class="pay-cell"><small>AMOUNT TO PAY</small><div class="big" id="payAmount">Rs. {{ "{:,}".format(pricing.plans[selected_plan].payable_pkr) }}</div><div class="who" id="payUsd">${{ pricing.plans[selected_plan].payable_usd }} · {{ pricing.plans[selected_plan].label }}</div>
+<button type="button" class="btn ghost copy-btn" onclick="copyAmount()">Amount Copy Karein</button></div>
 </div>
+{% if logged_in %}
+<input type="text" id="txnId" maxlength="12" placeholder="Transaction ID — Easypaisa ki 9–12 digits wali ID (sirf numbers)" inputmode="numeric" autocomplete="off">
+<button type="button" class="btn" id="txnBtn" onclick="sendTxnId()">Transaction ID Bhej Dein</button>
+<p class="note">Payment check karke usually chand ghanton mein Pro activate kar diya jata hai. Screenshot bhejna lazmi nahi — sirf koi masla ho to <a href="https://wa.me/923279435416?text=Mujhe%20AHSAM%20JARVIS%20Pro%20mein%20masla%20hai.%20Mera%20email%20hai%3A%20{{ email|urlencode }}" target="_blank" rel="noopener" style="color:#f2c14e">WhatsApp par screenshot</a> bhej dein.</p>
+{% else %}
+<p class="note" style="font-size:16px">Transaction ID bhejne ke liye pehle <a href="/login" style="color:#f2c14e;font-weight:800">login</a> karein ya <a href="/signup" style="color:#f2c14e;font-weight:800">free account</a> banayein — 7-day free Pro trial bhi milega. Phir isi page par wapas aa kar Step 2 poora karein.</p>
+<a class="btn" href="/signup" style="display:inline-block;padding:14px 24px;margin-top:10px">Free Account Banao</a>
+{% endif %}
+<div id="msg"></div>
+</div>
+
+<div class="step">
+<div class="step-head"><span class="step-num">3</span><div><h2>Status yahin dekhein</h2><p>Pending ya Active — kahin aur jane ki zaroorat nahi.</p></div></div>
+<div class="status-box" id="statusBox">
+{% if logged_in %}Status check ho raha hai…
+{% else %}<span class="status-pill">LOGIN KE BAAD</span> &nbsp;Login ke baad aapki request ka status yahin dikhega — Pending ya Active.{% endif %}
+</div>
+<p class="note">Purani requests ki poori list: <a href="/pro/request" style="color:#f2c14e">My Pro Request</a>. Card payment abhi available nahi — sirf Easypaisa, aapke card ki details hamare paas kabhi nahi aati. <a href="/refund" style="color:#f2c14e">Refund policy</a> padh lein.</p>
+</div>
+</div>
+
+<div class="why">
+<h2>Pro kyun lein? Doosre tools se alag kya hai?</h2>
+<ul>
+<li><b>Roman Urdu mein, Asia ke creator ke liye:</b> guides, errors aur AI Chat coach Roman Urdu mein — beginner bhi pehle din se istemal kar sakta hai.</li>
+<li><b>Kam-bheed niche topics:</b> Research &amp; Ideas se aise angles dhoondhne mein madad jo abhi YouTube par kam bane hain.</li>
+<li><b>Sab kuch ek jagah:</b> ideas, script, thumbnail, titles/hooks, SEO, Voiceover Studio, Editor Plan aur 7-day planner — ek hi dashboard.</li>
+<li><b>Unlimited use:</b> roz wali limit nahi. Voiceover Studio, Editor Plan download aur AI Chat coach sirf Pro mein hain.</li>
+<li><b>Card ki zaroorat nahi:</b> Easypaisa se payment, priority support WhatsApp par.</li>
+<li><b>Pehle check karein:</b> naye signup par 7 din ka free Pro trial — pasand aaye to Pro lein.</li>
+</ul>
+<div class="honest"><b>Sachi baat:</b> hum views, subscribers ya monetisation ki guarantee nahi dete — ye aapke content, mehnat aur consistency par hai. JARVIS sahi research, sahi direction aur ready tools deta hai. Pehle 7-day free trial se khud check kar lein.</div>
+</div>
+</main>
+
+<footer class="aj-footer">
+<a href="/pricing">Pricing</a>·<a href="/sample-report">Sample Report</a>·<a href="/privacy">Privacy</a>·<a href="/terms">Terms</a>·<a href="/refund">Refund</a><br>
+© 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan
+</footer>
+
 <script>
-function copyNumber(){
-  var n = '03279435416';
-  if(navigator.clipboard){ navigator.clipboard.writeText(n).then(function(){ showMsg('Number copy ho gaya!', true); }, function(){ showMsg('Number: 03279435416', true); }); }
-  else { showMsg('Number: 03279435416', true); }
+var CSRF_TOKEN = "{{ csrf_token }}";
+var LOGGED_IN = {{ 'true' if logged_in else 'false' }};
+var PLANS = {{ pricing.plans|tojson }};
+function selectedPlan(){var r=document.querySelector('input[name="plan"]:checked');return r?r.value:'monthly';}
+function showMsg(t,ok){var m=document.getElementById('msg');if(!m)return;m.style.display='block';m.style.color=ok?'#86efac':'#fca5a5';m.textContent=t;}
+function copyText(t,okMsg){
+  function done(){showMsg(okMsg,true);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){showMsg(t,true);});}
+  else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){showMsg(t,true);}document.body.removeChild(ta);}
 }
-function showMsg(t, ok){
-  var m = document.getElementById('msg'); if(!m) return;
-  m.style.display = 'block'; m.style.color = ok ? '#22c55e' : '#f87171'; m.textContent = t;
+function copyAmount(){copyText(String(PLANS[selectedPlan()].payable_pkr),'Amount copy ho gaya');}
+function markPlan(){
+  document.querySelectorAll('.plan-pick label').forEach(function(l){l.classList.toggle('picked',!!l.querySelector('input:checked'));});
+  var p=PLANS[selectedPlan()];
+  document.getElementById('payAmount').textContent='Rs. '+p.payable_pkr.toLocaleString('en-US');
+  document.getElementById('payUsd').textContent='$'+p.payable_usd+' · '+p.label;
 }
-var CSRF_TOKEN='{{ csrf_token }}';
-function selectedPlan(){
-  var r = document.querySelector('input[name="plan"]:checked');
-  return r ? r.value : 'monthly';
-}
-/* v6.7: :has() purane browsers mein nahi — picked class se bhi selected plan highlight hota hai. */
-function markPlan(){document.querySelectorAll('.plan-pick label').forEach(function(l){l.classList.toggle('picked',!!l.querySelector('input:checked'));});}
 document.querySelectorAll('.plan-pick input[name="plan"]').forEach(function(r){r.addEventListener('change',markPlan);});
 markPlan();
+
+function renderStatus(d){
+  var box=document.getElementById('statusBox');if(!box)return;
+  if(d.is_pro&&!d.is_trial){
+    box.innerHTML='<span class="status-pill active">ACTIVE</span> &nbsp;Pro active hai'+(d.plan_label?' — '+d.plan_label:'')+(d.pro_until?' · valid until '+d.pro_until:'')+'. <a href="/dashboard" style="color:#f2c14e;font-weight:800">Dashboard kholein</a>';
+    return;
+  }
+  if(d.is_trial){
+    box.innerHTML='<span class="status-pill active">TRIAL ACTIVE</span> &nbsp;7-day free Pro trial chal raha hai'+(d.trial_days_left!==null&&d.trial_days_left!==undefined?' — '+d.trial_days_left+' din baaki':'')+'.';
+    if(!d.latest_request)return;
+  }
+  var r=d.latest_request;
+  if(!r){if(!d.is_trial)box.innerHTML='<span class="status-pill">NO REQUEST</span> &nbsp;Abhi koi Pro request nahi hai. Step 1 se plan choose karke Step 2 poora karein.';return;}
+  var label={'pending':'PENDING','awaiting_payment':'AWAITING PAYMENT','approved':'APPROVED','rejected':'REJECTED','expired':'EXPIRED'}[r.status]||r.status.toUpperCase();
+  var cls=(r.status==='approved')?'active':((r.status==='pending'||r.status==='awaiting_payment')?'pending':'');
+  var extra='';
+  if(r.status==='pending')extra=' Payment check ho rahi hai — usually chand ghanton mein Active ho jata hai.';
+  if(r.status==='awaiting_payment')extra=' Easypaisa par pay karke Transaction ID Step 2 mein likh dein.';
+  if(r.status==='rejected')extra=' Masla ho to WhatsApp par screenshot bhej dein.';
+  box.innerHTML='<span class="status-pill '+cls+'">'+label+'</span> &nbsp;'+(r.plan_label||r.plan)+' · Rs. '+(r.amount||0).toLocaleString('en-US')+(r.reference?' · Reference '+r.reference:'')+'.'+extra;
+}
+async function loadStatus(){
+  if(!LOGGED_IN)return;
+  try{var r=await fetch('/api/pro/status');var d=await r.json();if(!d.error)renderStatus(d);}catch(e){}
+}
+loadStatus();
+
 async function sendTxnId(){
-  var txn = document.getElementById('txnId').value.trim();
-  if(txn && !/^\d{9,12}$/.test(txn)){ showMsg('Sahi transaction ID likhein — Easypaisa ki 9 se 12 digits wali ID (sirf numbers).', false); return; }
-  var b = document.getElementById('txnBtn'); b.disabled = true; b.textContent = 'Bhej rahe hain...';
+  var input=document.getElementById('txnId');var txn=input.value.trim();
+  if(!/^\d{9,12}$/.test(txn)){showMsg('Sahi Transaction ID likhein — Easypaisa ki 9 se 12 digits wali ID (sirf numbers). Pehle Easypaisa par pay karein, phir ID yahan likhein.',false);input.focus();return;}
+  var b=document.getElementById('txnBtn');b.disabled=true;b.textContent='Bhej rahe hain...';
   try{
-    var r = await fetch('/api/pro/manual', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF_TOKEN}, body: JSON.stringify({method: 'Easypaisa', txn_id: txn, plan: selectedPlan()})});
-    var d = await r.json();
-    if(d.error){ showMsg(d.error, false); b.disabled = false; b.textContent = 'Transaction ID Bhejein'; }
-    else {
-      showMsg(d.message || 'Request mil gayi hai.', true);
-      document.getElementById('txnId').value = '';
-      b.textContent = 'Bhej Di Gayi ✓';
-      if(d.reference){
-        var rb = document.getElementById('refBox');
-        rb.style.display = 'block';
-        rb.innerHTML = 'Aapki request reference: <b>' + d.reference + '</b> — status yahan check karein: <a href="/pro/request" style="color:#ff4d4d">My Pro Request</a>';
-      }
+    var r=await fetch('/api/pro/manual',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF_TOKEN},body:JSON.stringify({method:'Easypaisa',txn_id:txn,plan:selectedPlan()})});
+    var d=await r.json();
+    if(d.error){showMsg(d.error,false);b.disabled=false;b.textContent='Transaction ID Bhej Dein';}
+    else{
+      showMsg((d.message||'Request mil gayi hai.')+(d.reference?' Reference: '+d.reference:''),true);
+      input.value='';b.textContent='Bhej Di Gayi';b.disabled=true;
+      loadStatus();
+      document.getElementById('statusBox').scrollIntoView({behavior:'smooth',block:'center'});
     }
-  }catch(e){ showMsg('Request nahi bheji ja saki, dobara try karein.', false); b.disabled = false; b.textContent = 'Transaction ID Bhejein'; }
+  }catch(e){showMsg('Request nahi bheji ja saki, dobara try karein.',false);b.disabled=false;b.textContent='Transaction ID Bhej Dein';}
 }
 </script>
 </body>

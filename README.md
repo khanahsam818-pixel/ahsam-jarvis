@@ -1,7 +1,22 @@
-# ⚡ AHSAM JARVIS PRO v6.7 — Live on PythonAnywhere (Easypaisa + Security Fixes)
+# AHSAM JARVIS PRO v6.9 — Black Gold Premium (build tayyar, deploy baaki Ahsam ke hukm par)
 
 **Live site:** https://Ahsamkhan.pythonanywhere.com
 **GitHub:** khanahsam818-pixel/ahsam-jarvis
+
+## v6.9 mein kya naya hai? (v6.8 se farq) — OPTION 1 BLACK GOLD + PRICING
+- Har page ek hi Black Gold style (`static/theme.css`), emoji khatam, mobile 360/390/430, tablet, MacBook, desktop — side scroll nahi (Chromium test).
+- Home Option 1 exact + Sample Report card (numbers saaf SAMPLE, jhoota review nahi). Naye pages: `/pricing`, `/sample-report`.
+- Price: regular $60/$362/$723; first 50 customers 40% off $36/$217/$434 (approx Rs. 10,000/60,000/120,000). 50 approved ke baad offer khud band.
+- Purchasing 3 steps ek screen (`/pro`): plan, Easypaisa copy + Transaction ID, status wahin (Pending/Active).
+- Tests: `test_v69.py` 104/104 PASS, `simulate_v69.py` 81,100,800 combinations 0 fail. Detail: CHANGELOG-v6.9.md, TEN-AGENT-AUDIT-v6.9.md.
+- Saare purane functions barkarar. **Deploy nahi hua** — v6.8 abhi live hai.
+
+## v6.8 mein kya naya hai? (v6.7 se farq) — COMPANY IDENTITY + PRO PAGE
+- Har template (19/19) footer mein: © 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan.
+- About page par Owner & CEO — Ahsam 2D Animation Company line + company card; Privacy/Terms/Refund mein company naam.
+- Pro page: professional "kyun lein / doosre tools se alag kya hai" copy (Roman Urdu/Asia creator, kam-bheed niche, ideas+script+thumbnail+SEO ek jagah, 7-day trial) — views/monetisation ki KOI guarantee nahi, sachi baat saaf likhi hai. Activation ke 5 steps numbered (plan → Easypaisa → WhatsApp screenshot → Transaction ID → usually chand ghanton mein activation).
+- Version v6.8 (health, dashboard, User-Agent). Pricing wahi: Monthly Rs. 10,000 / 6-month Rs. 57,000 / 1-year Rs. 111,600.
+- Tools, login, admin, APIs, routes — kuch nahi chheda.
 
 ## v6.7 mein kya naya hai? (v6.6 se farq) — EDITOR / QA PASS
 - **CRITICAL fix — /api/trending rate limit ulta tha:** pehli 30 requests hamesha 429 deti thin, dashboard trending kabhi load nahi hota tha. Ab theek hai — dashboard khulte hi niches + Pakistan trending videos dikhte hain.
@@ -42,7 +57,7 @@
 - **v6.3 ke security fixes barkarar:** Stripe webhook 503 baghair secret; signup password/OTP server-side DB table (`pending_signups`) mein; `SECRET_KEY` missing/default ho to app start nahi hoti; CSRF; Secure cookie + security headers; free limit har AI tool par; SQLite WAL.
 
 ## Features
-- **Payment (Easypaisa manual, 3 plans):** `/pro` page — Monthly Rs. 10,000 / 6-month Rs. 57,000 / 1-year Rs. 111,600. User Easypaisa number par pay karta hai, WhatsApp par screenshot bhejta hai, transaction ID site par submit karta hai (numeric 9–12 digits, unique). Admin usually chand ghanton mein Pro activate karta hai — `/admin` se ya CLI: `python3 approve_pro.py --list` phir `python3 approve_pro.py --approve <email> --plan monthly`.
+- **Payment (Easypaisa manual, 3 plans):** `/pro` page — regular $60/$362/$723, first 50 ko 40% off $36/$217/$434 (approx Rs. 10,000/60,000/120,000). User plan choose karta hai, Easypaisa number+amount copy karke pay karta hai, Transaction ID usi screen par submit karta hai, status wahin dekhta hai (screenshot sirf masla ho to) (numeric 9–12 digits, unique). Admin usually chand ghanton mein Pro activate karta hai — `/admin` se ya CLI: `python3 approve_pro.py --list` phir `python3 approve_pro.py --approve <email> --plan monthly`.
 - **Visitor analytics (`/admin/analytics`):** har page view log hota hai — total views + unique visitors (aaj/7 din/30 din/sab), top pages, device / browser / OS splits, country split (top 10, top city ke saath), recent 50 visits (PKT time). Location: GeoLite2 file ho to local, warna ip-api.com (background thread, 30-day cache); fail ho to 'Unknown'. Privacy Policy §1 mein visit logging likhi hai.
 - **Database — SQLite:** `jarvis.db` file. `init_db` tables auto-banata hai (users, saved_items, pro_requests, pending_signups, pending_resets, user_usage, audit_log, visits, geo_cache, rate_limits).
 - **Email OTP:** Signup → Gmail OTP → verify → login. SMTP (Gmail App Password) set nahi to signup nahi hoga — dostana error, kabhi crash nahi.
@@ -64,9 +79,9 @@ python app.py
 
 ## Deploy on PythonAnywhere (free)
 1. Is zip ko PC par download karein → PythonAnywhere **Files** tab par upload karein.
-2. **Bash console** mein: `cd ~ && unzip -o jarvis-pro-v6.7-clean.zip -d ahsam-jarvis`
+2. **Bash console** mein: `cd ~ && unzip -o jarvis-pro-v6.8-clean.zip -d ahsam-jarvis`
 3. **Web** tab → app kholo → **Disable** phir **Enable** dabao (Reload se purana worker nahi badalta).
-4. Check karein: `/api/health` → `{"ok": true, "version": "v6.7"}`. Phir `/pro` aur signup test karein.
+4. Check karein: `/api/health` → `{"ok": true, "version": "v6.8"}`. Phir `/pro` aur signup test karein.
 5. **Har mahine:** Web tab par "Run until 1 month from today" dabana hai (free account band ho jata hai warna).
 6. `.env` file `/home/Ahsamkhan/` mein hoti hai (project folder mein NAHI) — keys wahan se load hoti hain.
 
@@ -80,5 +95,5 @@ python app.py
 ## Security notes
 - Never commit `.env` or `jarvis.db`. No API key, secret ya payment credential hardcoded anywhere.
 - Gemini model kabhi hardcode nahi — app khud available flash models dhoondta hai (gemini-3.5-flash-lite / gemini-3-flash pehle).
-- `/api/health` sirf `{"ok": true, "version": "v6.7"}` deta hai — koi config flag nahi.
+- `/api/health` sirf `{"ok": true, "version": "v6.8"}` deta hai — koi config flag nahi.
 - **Backup:** roz `python3 backup_db.py` chalao (timestamped copy `backups/` mein). Restore test: copy ko `jarvis.db` bana kar app chalao — backup bina test ke backup nahi hota.

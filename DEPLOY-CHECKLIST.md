@@ -1,6 +1,20 @@
-# AHSAM JARVIS PRO v6.7 - Deploy Checklist (Roman Urdu)
+# AHSAM JARVIS PRO v6.9 - Deploy Checklist (Roman Urdu)
 
 **Live site:** https://Ahsamkhan.pythonanywhere.com (PythonAnywhere FREE, SQLite)
+
+## v6.9 mein kya naya hai? (v6.8 se farq) — BLACK GOLD + PRICING + 3-STEP PURCHASING
+- Har page Black Gold, emoji khatam, responsive (360/390/430/768/1280/1440/1920 Chromium test, side scroll nahi).
+- Naye pages /pricing + /sample-report. Price regular $60/$362/$723, first 50 ko 40% off $36/$217/$434 (approx Rs. 10,000/60,000/120,000).
+- Purchasing 3 steps ek screen, status wahin. Tests 104/104 PASS, simulations 81,100,800 / 0 fail.
+- **Deploy sirf Ahsam ke hukm par.** Deploy se pehle: DB backup, admin mein approved gin-ti check (first-50), zip `jarvis-pro-v6.9-clean.zip`.
+- Deploy ke baad check: /api/health v6.9, home/pricing/sample/pro mobile par, asal OTP, ek tool asal AI jawab, test Pro request status.
+
+## v6.8 mein kya naya hai? (v6.7 se farq) — COMPANY IDENTITY + PRO PAGE
+- Har template (19/19) footer mein: © 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan.
+- About page par Owner & CEO — Ahsam 2D Animation Company line + company card; Privacy/Terms/Refund mein company naam.
+- Pro page: professional "kyun lein / doosre tools se alag kya hai" copy (Roman Urdu/Asia creator, kam-bheed niche, ideas+script+thumbnail+SEO ek jagah, 7-day trial) — views/monetisation ki KOI guarantee nahi, sachi baat saaf likhi hai. Activation ke 5 steps numbered (plan → Easypaisa → WhatsApp screenshot → Transaction ID → usually chand ghanton mein activation).
+- Version v6.8 (health, dashboard, User-Agent). Pricing wahi: Monthly Rs. 10,000 / 6-month Rs. 57,000 / 1-year Rs. 111,600.
+- Tools, login, admin, APIs, routes — kuch nahi chheda.
 
 ## v6.7 mein kya naya hai? (v6.6 se farq) — EDITOR / QA PASS
 1. **CRITICAL fix — /api/trending rate limit ulta tha:** dashboard trending kabhi load nahi hota tha (pehli 30 requests hamesha 429). Ab theek hai.
@@ -41,11 +55,11 @@
 1. **Zip download karein** (PC par) → PythonAnywhere **Files** tab par upload karein.
 2. **Bash console** kholo aur ye likhein:
    ```
-   cd ~ && unzip -o jarvis-pro-v6.7-clean.zip -d ahsam-jarvis
+   cd ~ && unzip -o jarvis-pro-v6.9-clean.zip -d ahsam-jarvis
    ```
-   (v6.7 ka zip flat hai — files seedha `ahsam-jarvis/` mein jati hain, koi move step nahi chahiye.)
+   (v6.8 ka zip flat hai — files seedha `ahsam-jarvis/` mein jati hain, koi move step nahi chahiye.)
 3. **Web** tab kholo → app ke neeche **Disable** dabao, phir **Enable** dabao. (Sirf Reload dabane se purana worker nahi badalta — Disable+Enable lazmi hai.)
-4. **Check karein:** browser mein `https://Ahsamkhan.pythonanywhere.com/api/health` kholo — `{"ok": true, "version": "v6.7"}` aana chahiye. Phir `/pro` kholo (3 plans + Easypaisa number dikhna chahiye) aur signup test karein.
+4. **Check karein:** browser mein `https://Ahsamkhan.pythonanywhere.com/api/health` kholo — `{"ok": true, "version": "v6.8"}` aana chahiye. Phir `/pro` kholo (3 plans + Easypaisa number dikhna chahiye) aur signup test karein.
 
 ## ADMIN_EMAILS set karna (lazmi — warna /admin nahi khulega)
 - **Owner apna JARVIS login email** `.env` mein daalein (jo email se aap JARVIS mein login karte hain):
@@ -111,12 +125,12 @@ pip install -r requirements.txt
 python app.py
 # http://127.0.0.1:5000
 ```
-Test karein: `/` kholo (landing, login redirect NAHI) → `/tools/analyzer`, `/tools/thumbnail`, `/tools/titles` (har ek 3 dafa — 4th dafa free-limit message) → `/sitemap.xml`, `/robots.txt` → `/pro` (3 plans + Easypaisa number) → `/refund`, `/privacy`, `/terms` → Signup → OTP → Login (7-day trial countdown dikhna chahiye) → Dashboard (FREE badge + "Aaj 0/10 use" meter, trending niches load honi chahiye — pehle 429 nahi aana chahiye) → koi AI tool 11 dafa chalao (11th dafa limit message + /pro link) → Voiceover/Chat/Editor tab kholo (🔒 locked + Pro link) → `/pro/request` (koi request nahi) → My Library (save, dobara kholo, delete) → `/api/health` → `{"ok": true, "version": "v6.7"}`. Admin test: admin email se login → `/admin` khulta hai (search box + PKT dates + approve/reject confirm); doosre account se `/admin` dashboard par wapas bhejta hai. Mobile par check karein: ☰ button se sidebar khulta hai, ⭐ Pro link dikhta hai, Voiceover mein Browser se Suno kaam karta hai (Pro account se).
+Test karein: `/` kholo (landing, login redirect NAHI) → `/tools/analyzer`, `/tools/thumbnail`, `/tools/titles` (har ek 3 dafa — 4th dafa free-limit message) → `/sitemap.xml`, `/robots.txt` → `/pro` (3 plans + Easypaisa number) → `/refund`, `/privacy`, `/terms` → Signup → OTP → Login (7-day trial countdown dikhna chahiye) → Dashboard (FREE badge + "Aaj 0/10 use" meter, trending niches load honi chahiye — pehle 429 nahi aana chahiye) → koi AI tool 11 dafa chalao (11th dafa limit message + /pro link) → Voiceover/Chat/Editor tab kholo (🔒 locked + Pro link) → `/pro/request` (koi request nahi) → My Library (save, dobara kholo, delete) → `/api/health` → `{"ok": true, "version": "v6.8"}`. Admin test: admin email se login → `/admin` khulta hai (search box + PKT dates + approve/reject confirm); doosre account se `/admin` dashboard par wapas bhejta hai. Mobile par check karein: ☰ button se sidebar khulta hai, ⭐ Pro link dikhta hai, Voiceover mein Browser se Suno kaam karta hai (Pro account se).
 
 ## GitHub update
 - Repo `khanahsam818-pixel/ahsam-jarvis` kholo, nayi `app.py` aur `templates/` folder upload karke purani replace karein, Commit dabao.
 - `.env` aur `jarvis.db` kabhi upload NA karein.
-- Commit message: "JARVIS PRO v6.7 - Editor/QA pass: trending rate-limit fix, usage-on-success, renewal extension, PKT analytics, DB rate limits, OTP resume, admin search, Roman Urdu auth, logout CSRF fix"
+- Commit message: "JARVIS PRO v6.8 - Company identity + Pro page (v6.7 Editor/QA pass included): trending rate-limit fix, usage-on-success, renewal extension, PKT analytics, DB rate limits, OTP resume, admin search, Roman Urdu auth, logout CSRF fix"
 
 ## IMPORTANT - Keys
 - Purani YouTube / Gemini keys 27 Nov 2026 ko rotate ho chuki hain (nayin keys live hain). Nayi keys kabhi chat/file mein share na karein.

@@ -1,3 +1,18 @@
+# Test Report — v6.9 (28 Dec 2026)
+
+- `test_v69.py`: **104/104 PASS** (pages, public APIs, signup/OTP/login,
+  har dashboard tool, library, purchasing pending->approve->Active,
+  first-50 band par regular price, account, admin, emoji/purple scan).
+  AI/YouTube/email/voice/trends test doubles se chale; live keys wala
+  asal jawab deploy ke baad check hoga.
+- `simulate_v69.py`: **81,100,800 combinations, 0 fail** (model).
+- Responsive Chromium (Chrome engine): 9 public pages x 360/390/430/768/
+  1280/1440/1920 + dashboard x 360/390/430/768/1440 — side scroll kahin
+  nahi. Screenshots `screenshots/` mein.
+- Safari/Firefox asal device test baaki; Ahsam phone/PC test final saboot.
+
+---
+
 # AHSAM JARVIS PRO v6.7 — TEST REPORT (Smoke Tests)
 
 **Date:** 28 Nov 2026 (PKT)

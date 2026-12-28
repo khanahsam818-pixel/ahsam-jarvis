@@ -11,65 +11,65 @@
 /* ===== AHSAM JARVIS PRO — Premium UI (VidIQ + AI Voice + Linear style) ===== */
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
 :root{
-  --red:#e50914; --pink:#ec4899; --purple:#7c3aed; --blue:#2563eb;
-  --teal:#06b6d4; --green:#10b981; --amber:#f59e0b;
-  --text:#f4f4f8; --muted:#b8b8d0; --muted2:#8b8ba8;
+  --red:#d4a017; --pink:#f2c14e; --purple:#b8860b; --blue:#b8860b;
+  --teal:#c9a227; --green:#10b981; --amber:#f59e0b;
+  --text:#f4f4f8; --muted:#c9c9d1; --muted2:#9a9aa5;
   --glass:rgba(255,255,255,.045); --glass-strong:rgba(255,255,255,.07);
   --border:rgba(255,255,255,.09);
 }
 body{display:flex;min-height:100vh;color:var(--text);font-size:16px;line-height:1.6;
-  background:linear-gradient(135deg,#0a0a1a 0%,#12122e 45%,#1a0f2e 100%);
+  background:linear-gradient(135deg,#050507 0%,#0b0b0d 45%,#111008 100%);
   background-attachment:fixed}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background:
-    radial-gradient(600px 400px at 85% 5%, rgba(124,58,237,.28), transparent 60%),
-    radial-gradient(500px 400px at 5% 90%, rgba(37,99,235,.22), transparent 60%),
-    radial-gradient(450px 350px at 60% 50%, rgba(236,72,153,.12), transparent 65%)}
+    radial-gradient(600px 400px at 85% 5%, rgba(212,160,23,.28), transparent 60%),
+    radial-gradient(500px 400px at 5% 90%, rgba(184,134,11,.22), transparent 60%),
+    radial-gradient(450px 350px at 60% 50%, rgba(242,193,78,.12), transparent 65%)}
 
 /* ---------- Sidebar (glass) ---------- */
 .sidebar{width:300px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:1;
   padding:24px 16px;display:flex;flex-direction:column;
-  background:rgba(16,16,38,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:rgba(8,8,10,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-right:1px solid var(--border)}
 .sidebar::-webkit-scrollbar{width:5px}
-.sidebar::-webkit-scrollbar-thumb{background:rgba(124,58,237,.5);border-radius:4px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(212,160,23,.5);border-radius:4px}
 .brand{font-size:23px;font-weight:900;margin-bottom:6px;padding:0 8px;display:flex;align-items:center;gap:10px;letter-spacing:.3px}
 .logo-badge{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;
   font-size:22px;border-radius:12px;color:#fff;
-  background:linear-gradient(135deg,#e50914,#ec4899 55%,#7c3aed);
-  box-shadow:0 6px 20px rgba(236,72,153,.45)}
-.brand .pro{background:linear-gradient(90deg,#e50914,#ec4899,#7c3aed);
+  background:linear-gradient(135deg,#d4a017,#f2c14e 55%,#b8860b);
+  box-shadow:0 6px 20px rgba(242,193,78,.45)}
+.brand .pro{background:linear-gradient(90deg,#d4a017,#f2c14e,#b8860b);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .brand-sub{color:var(--muted);font-size:13.5px;padding:0 8px;margin:2px 0 22px}
 .nav-item{padding:13px 14px;border-radius:12px;color:#dcdcf0;cursor:pointer;margin-bottom:5px;
   border-left:3px solid transparent;transition:all .2s ease}
-.nav-item:hover{background:rgba(124,58,237,.16);color:#fff;transform:translateX(4px)}
-.nav-item.active{background:linear-gradient(90deg,rgba(124,58,237,.38),rgba(229,9,20,.22));
-  color:#fff;border-left:3px solid #a78bfa;
-  box-shadow:0 4px 18px rgba(124,58,237,.28)}
+.nav-item:hover{background:rgba(212,160,23,.16);color:#fff;transform:translateX(4px)}
+.nav-item.active{background:linear-gradient(90deg,rgba(212,160,23,.38),rgba(212,160,23,.22));
+  color:#fff;border-left:3px solid #e8c766;
+  box-shadow:0 4px 18px rgba(212,160,23,.28)}
 .nav-title{font-weight:700;font-size:16px}
 
 /* ---------- Main / topbar ---------- */
 .main{flex:1;overflow-y:auto;min-width:0;position:relative;z-index:1}
 .topbar{padding:16px 36px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
   position:sticky;top:0;z-index:10;
-  background:rgba(14,14,34,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  background:rgba(5,5,7,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .user-chip{display:flex;align-items:center;gap:12px}
 .avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:19px;font-weight:800;color:#fff;
-  background:linear-gradient(135deg,#7c3aed,#ec4899);
-  box-shadow:0 4px 14px rgba(124,58,237,.5);border:2px solid rgba(255,255,255,.25)}
+  background:linear-gradient(135deg,#b8860b,#f2c14e);
+  box-shadow:0 4px 14px rgba(212,160,23,.5);border:2px solid rgba(255,255,255,.25)}
 .user-info{color:var(--muted);font-size:15px}
 .user-info span{color:#fff;font-weight:700}
-.logout{background:linear-gradient(135deg,#e50914,#ec4899);color:#fff;padding:10px 20px;border-radius:10px;
-  text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(229,9,20,.4);transition:transform .2s}
+.logout{background:linear-gradient(135deg,#d4a017,#f2c14e);color:#fff;padding:10px 20px;border-radius:10px;
+  text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(212,160,23,.4);transition:transform .2s}
 .logout:hover{transform:scale(1.05)}
 .content{padding:32px 36px;max-width:1150px}
 
 /* ---------- Headings ---------- */
 .page-title{font-size:32px;font-weight:900;margin-bottom:6px;letter-spacing:-.5px}
 .page-title::after{content:"";display:block;width:72px;height:4px;border-radius:2px;margin-top:10px;
-  background:linear-gradient(90deg,#e50914,#ec4899,#7c3aed)}
+  background:linear-gradient(90deg,#d4a017,#f2c14e,#b8860b)}
 .page-sub{color:var(--muted);font-size:16px;margin-bottom:24px;line-height:1.65}
 .tool-title{font-size:20px;font-weight:800;margin-bottom:8px}
 .hint{color:var(--muted);font-size:15px;line-height:1.7}
@@ -78,7 +78,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 /* ---------- Cards (glass, hover lift) ---------- */
 .tool-card{background:var(--glass);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:24px;
   box-shadow:0 10px 32px rgba(0,0,0,.35);backdrop-filter:blur(8px);transition:transform .2s ease,border-color .2s ease}
-.tool-card:hover{transform:translateY(-2px);border-color:rgba(124,58,237,.45)}
+.tool-card:hover{transform:translateY(-2px);border-color:rgba(212,160,23,.45)}
 .col-card{background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:20px}
 .col-card h3{font-size:18px;margin-bottom:10px}
 .col-card li{margin:8px 0 8px 18px;color:#dcdcf0}
@@ -88,21 +88,21 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .input-group{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
 input[type=text],input[type=number],textarea,select{flex:1;min-width:200px;padding:15px 16px;
   background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
-input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(124,58,237,.28)}
-select option{background:#1a1a30;color:#fff}
-.btn{background:linear-gradient(135deg,#e50914,#ec4899);color:#fff;border:none;padding:15px 24px;border-radius:12px;
-  font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgba(229,9,20,.4);transition:transform .2s,box-shadow .2s}
-.btn:hover{transform:scale(1.03);box-shadow:0 8px 26px rgba(236,72,153,.5)}
+input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(212,160,23,.28)}
+select option{background:#111114;color:#fff}
+.btn{background:linear-gradient(135deg,#d4a017,#f2c14e);color:#fff;border:none;padding:15px 24px;border-radius:12px;
+  font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgba(212,160,23,.4);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:scale(1.03);box-shadow:0 8px 26px rgba(242,193,78,.5)}
 .btn:disabled{opacity:.6;cursor:not-allowed;animation:pulse 1.2s infinite}
 .btn-ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid var(--border)}
 .btn-ghost:hover{background:rgba(255,255,255,.14);box-shadow:none}
 .btn-sm{padding:9px 14px;font-size:14px}
-.btn-grad-1{background:linear-gradient(135deg,#e50914,#ec4899);box-shadow:0 6px 20px rgba(229,9,20,.45)}
-.btn-grad-2{background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 6px 20px rgba(124,58,237,.45)}
-.btn-grad-3{background:linear-gradient(135deg,#06b6d4,#10b981);box-shadow:0 6px 20px rgba(6,182,212,.4)}
+.btn-grad-1{background:linear-gradient(135deg,#d4a017,#f2c14e);box-shadow:0 6px 20px rgba(212,160,23,.45)}
+.btn-grad-2{background:linear-gradient(135deg,#b8860b,#b8860b);box-shadow:0 6px 20px rgba(212,160,23,.45)}
+.btn-grad-3{background:linear-gradient(135deg,#c9a227,#10b981);box-shadow:0 6px 20px rgba(201,162,39,.4)}
 
 /* ---------- Results ---------- */
-.result{background:rgba(0,0,0,.3);border-left:4px solid #ec4899;border-radius:12px;padding:22px;margin-top:18px;
+.result{background:rgba(0,0,0,.3);border-left:4px solid #f2c14e;border-radius:12px;padding:22px;margin-top:18px;
   display:none;line-height:1.7;font-size:16px;white-space:pre-wrap}
 .result.show{display:block}
 .tab{display:none}
@@ -115,14 +115,14 @@ select option{background:#1a1a30;color:#fff}
 .stat-card{background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:20px;
   border-top:4px solid var(--purple);transition:transform .2s ease}
 .stat-card:hover{transform:translateY(-3px)}
-.stat-subs{border-top-color:#a78bfa}
-.stat-subs .stat-value{color:#c4b5fd}
-.stat-views{border-top-color:#60a5fa}
-.stat-views .stat-value{color:#93c5fd}
-.stat-videos{border-top-color:#f472b6}
-.stat-videos .stat-value{color:#f9a8d4}
-.stat-score{border-top-color:#2dd4bf}
-.stat-score .stat-value{color:#5eead4}
+.stat-subs{border-top-color:#e8c766}
+.stat-subs .stat-value{color:#ffe29a}
+.stat-views{border-top-color:#e8c766}
+.stat-views .stat-value{color:#ffe29a}
+.stat-videos{border-top-color:#d4a017}
+.stat-videos .stat-value{color:#f2c14e}
+.stat-score{border-top-color:#d4a017}
+.stat-score .stat-value{color:#f2c14e}
 .stat-label{color:var(--muted);font-size:14px;font-weight:600}
 .stat-value{font-size:30px;font-weight:900;margin-top:4px}
 
@@ -130,46 +130,46 @@ select option{background:#1a1a30;color:#fff}
 .score-wrap{margin:18px 0}
 .score-bar{height:20px;background:rgba(255,255,255,.09);border-radius:10px;overflow:hidden}
 .score-fill{height:100%;border-radius:10px;transition:width .8s ease;
-  background:linear-gradient(90deg,#10b981,#06b6d4,#7c3aed,#ec4899);
-  box-shadow:0 0 16px rgba(124,58,237,.7)}
+  background:linear-gradient(90deg,#10b981,#c9a227,#b8860b,#f2c14e);
+  box-shadow:0 0 16px rgba(212,160,23,.7)}
 .score-num{font-size:36px;font-weight:900;
-  background:linear-gradient(90deg,#5eead4,#a78bfa,#f9a8d4);
+  background:linear-gradient(90deg,#f2c14e,#e8c766,#f2c14e);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 
 /* ---------- Layout helpers ---------- */
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
-.section-label{font-size:13px;font-weight:800;letter-spacing:1.2px;color:#c4b5fd;text-transform:uppercase;
-  margin:26px 0 10px;padding-left:12px;border-left:4px solid #7c3aed}
+.section-label{font-size:13px;font-weight:800;letter-spacing:1.2px;color:#ffe29a;text-transform:uppercase;
+  margin:26px 0 10px;padding-left:12px;border-left:4px solid #b8860b}
 
 /* ---------- Sidebar groups (3 clear steps, no clutter) ---------- */
-.nav-group{font-size:12px;font-weight:800;letter-spacing:1.6px;color:#a78bfa;text-transform:uppercase;
+.nav-group{font-size:12px;font-weight:800;letter-spacing:1.6px;color:#e8c766;text-transform:uppercase;
   padding:18px 14px 8px}
 .nav-group:first-of-type{padding-top:4px}
 .nav-item .nav-title{font-size:16px}
 
 /* ---------- Guided wizard + guide boxes (beginner-proof) ---------- */
 .new-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  background:linear-gradient(90deg,rgba(124,58,237,.28),rgba(229,9,20,.22));
-  border:1px solid rgba(167,139,250,.45);border-radius:16px;padding:16px 20px;margin-bottom:20px}
+  background:linear-gradient(90deg,rgba(212,160,23,.28),rgba(212,160,23,.22));
+  border:1px solid rgba(212,160,23,.45);border-radius:16px;padding:16px 20px;margin-bottom:20px}
 .new-banner b{font-size:17px}
 .new-banner span{color:var(--muted);font-size:15px}
 .new-banner .btn{margin-left:auto}
 .step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0 6px}
 .step-card{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:22px;text-align:left;
   transition:transform .2s ease,border-color .2s ease}
-.step-card:hover{transform:translateY(-3px);border-color:rgba(124,58,237,.5)}
+.step-card:hover{transform:translateY(-3px);border-color:rgba(212,160,23,.5)}
 .step-num{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:22px;font-weight:900;color:#fff;margin-bottom:12px;
-  background:linear-gradient(135deg,#e50914,#ec4899);box-shadow:0 4px 16px rgba(229,9,20,.45)}
-.step-card:nth-child(2) .step-num{background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 4px 16px rgba(124,58,237,.45)}
-.step-card:nth-child(3) .step-num{background:linear-gradient(135deg,#06b6d4,#10b981);box-shadow:0 4px 16px rgba(6,182,212,.4)}
+  background:linear-gradient(135deg,#d4a017,#f2c14e);box-shadow:0 4px 16px rgba(212,160,23,.45)}
+.step-card:nth-child(2) .step-num{background:linear-gradient(135deg,#b8860b,#b8860b);box-shadow:0 4px 16px rgba(212,160,23,.45)}
+.step-card:nth-child(3) .step-num{background:linear-gradient(135deg,#c9a227,#10b981);box-shadow:0 4px 16px rgba(201,162,39,.4)}
 .step-card h3{font-size:18px;margin-bottom:6px}
 .step-card p{color:var(--muted);font-size:14.5px;line-height:1.55;margin-bottom:14px}
-.guide-box{background:rgba(124,58,237,.1);border:1px solid rgba(167,139,250,.35);border-radius:14px;
+.guide-box{background:rgba(212,160,23,.1);border:1px solid rgba(212,160,23,.35);border-radius:14px;
   padding:16px 20px;margin-bottom:20px;font-size:15px;line-height:1.7}
 .guide-box b{color:#fff}
 .guide-box .g-row{margin:4px 0}
-.guide-box .g-label{color:#c4b5fd;font-weight:800}
+.guide-box .g-label{color:#ffe29a;font-weight:800}
 #nicheCards{max-height:560px;overflow-y:auto;padding-right:6px}
 
 /* ---------- Tables ---------- */
@@ -177,35 +177,35 @@ table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
 th,td{text-align:left;padding:13px 12px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
 th{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.6px}
 tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
-tbody tr:hover{background:rgba(124,58,237,.12)}
-.winner{background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(6,182,212,.3));color:#6ee7b7;font-weight:700;border-radius:8px;padding:4px 10px}
+tbody tr:hover{background:rgba(212,160,23,.12)}
+.winner{background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(201,162,39,.3));color:#6ee7b7;font-weight:700;border-radius:8px;padding:4px 10px}
 
 /* ---------- Idea / video cards (accent top border, colour cycling) ---------- */
 .idea-card{background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:14px;
   border-top:4px solid var(--purple);transition:transform .2s ease,box-shadow .2s ease}
-.idea-card:nth-child(4n+2){border-top-color:#2563eb}
-.idea-card:nth-child(4n+3){border-top-color:#ec4899}
-.idea-card:nth-child(4n+4){border-top-color:#06b6d4}
-.idea-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(124,58,237,.25)}
+.idea-card:nth-child(4n+2){border-top-color:#b8860b}
+.idea-card:nth-child(4n+3){border-top-color:#f2c14e}
+.idea-card:nth-child(4n+4){border-top-color:#c9a227}
+.idea-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(212,160,23,.25)}
 .idea-card h3{font-size:19px;margin-bottom:6px;line-height:1.4}
 .idea-card p{color:#dcdcf0;margin:6px 0}
-.tag{display:inline-block;background:rgba(124,58,237,.25);border:1px solid rgba(167,139,250,.4);border-radius:8px;
-  padding:4px 10px;font-size:13px;margin:3px 4px 3px 0;color:#ddd6fe}
+.tag{display:inline-block;background:rgba(212,160,23,.25);border:1px solid rgba(212,160,23,.4);border-radius:8px;
+  padding:4px 10px;font-size:13px;margin:3px 4px 3px 0;color:#ffe9b0}
 .chip{display:inline-block;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:20px;
   padding:8px 16px;font-size:14px;margin:4px 6px 4px 0;cursor:pointer;transition:all .2s}
-.chip:hover{border-color:#a78bfa;background:rgba(124,58,237,.25);transform:translateY(-1px)}
+.chip:hover{border-color:#e8c766;background:rgba(212,160,23,.25);transform:translateY(-1px)}
 .video-card{background:var(--glass);border:1px solid var(--border);border-left:4px solid var(--blue);
   border-radius:14px;padding:18px;margin-bottom:12px;transition:transform .2s ease}
 .video-card:hover{transform:translateX(3px)}
 .video-card a{color:#fff;text-decoration:none;font-weight:700;font-size:16px}
-.video-card a:hover{color:#f9a8d4}
+.video-card a:hover{color:#f2c14e}
 .video-meta{color:var(--muted);font-size:14px;margin-top:4px}
 
 /* ---------- Chat bubbles ---------- */
 .chat-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:16px;padding:20px;height:420px;overflow-y:auto;margin-bottom:14px}
 .bubble{max-width:85%;padding:13px 16px;border-radius:16px;margin-bottom:12px;font-size:16px;line-height:1.6;white-space:pre-wrap;animation:fadeIn .3s ease}
-.bubble.user{background:linear-gradient(135deg,#2563eb,#7c3aed);margin-left:auto;color:#fff;
-  border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(37,99,235,.4)}
+.bubble.user{background:linear-gradient(135deg,#b8860b,#b8860b);margin-left:auto;color:#fff;
+  border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(184,134,11,.4)}
 .bubble.ai{background:rgba(255,255,255,.08);border:1px solid var(--border);margin-right:auto;
   border-bottom-left-radius:5px}
 
@@ -218,7 +218,7 @@ tbody tr:hover{background:rgba(124,58,237,.12)}
 .v-mid{background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
 pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;line-height:1.8;color:#e4e4e7}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:100;
-  background:#1e1e3a;border:1px solid rgba(167,139,250,.6);color:#fff;padding:14px 22px;border-radius:12px;
+  background:#1e1e3a;border:1px solid rgba(212,160,23,.6);color:#fff;padding:14px 22px;border-radius:12px;
   font-size:16px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;
   transition:opacity .25s ease,transform .25s ease;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -227,10 +227,10 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 @keyframes spin{to{transform:rotate(360deg)}}
 .menu-btn{display:none}
 .scrim{display:none}
-.pro-btn{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(245,158,11,.4);white-space:nowrap}
+.pro-btn{background:linear-gradient(135deg,#f59e0b,#f2c14e);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(245,158,11,.4);white-space:nowrap}
 .pro-btn:hover{transform:scale(1.05)}
 .plan-badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
-.pro-badge{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;box-shadow:0 4px 16px rgba(245,158,11,.35)}
+.pro-badge{background:linear-gradient(135deg,#f59e0b,#f2c14e);color:#fff;box-shadow:0 4px 16px rgba(245,158,11,.35)}
 .free-badge{background:rgba(255,255,255,.08);color:var(--muted);border:1px solid var(--border)}
 @media(max-width:768px){
   .btn{width:100%;justify-content:center}
@@ -250,59 +250,60 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 }
 
 </style>
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
 <div class="scrim" id="scrim" onclick="toggleMenu()"></div>
 <div class="sidebar">
-<div class="brand"><span class="logo-badge">⚡</span> AHSAM JARVIS{% if is_pro %} <span class="pro">PRO</span>{% endif %}</div>
-<div class="brand-sub">Complete Creator Suite — v6.7</div>
+<div class="brand"><span class="logo-badge">AJ</span> AHSAM JARVIS{% if is_pro %} <span class="pro">PRO</span>{% endif %}</div>
+<div class="brand-sub">Complete Creator Suite — v6.9</div>
 <div class="nav-group">1. Grow</div>
-<div class="nav-item active" onclick="showTab('dashboard',this)"><div class="nav-title">🏠 Dashboard</div></div>
-<div class="nav-item" onclick="showTab('analyzer',this)"><div class="nav-title">📊 Channel Analyzer</div></div>
-<div class="nav-item" onclick="showTab('compare',this)"><div class="nav-title">⚖️ Compare Channels</div></div>
-<div class="nav-item" onclick="showTab('research',this)"><div class="nav-title">🔍 Research &amp; Ideas</div></div>
-<div class="nav-item" onclick="showTab('trends',this)"><div class="nav-title">📈 Google Trends</div></div>
+<div class="nav-item active" onclick="showTab('dashboard',this)"><div class="nav-title"> Dashboard</div></div>
+<div class="nav-item" onclick="showTab('analyzer',this)"><div class="nav-title"> Channel Analyzer</div></div>
+<div class="nav-item" onclick="showTab('compare',this)"><div class="nav-title"> Compare Channels</div></div>
+<div class="nav-item" onclick="showTab('research',this)"><div class="nav-title"> Research &amp; Ideas</div></div>
+<div class="nav-item" onclick="showTab('trends',this)"><div class="nav-title"> Google Trends</div></div>
 <div class="nav-group">2. Create</div>
-<div class="nav-item" onclick="showTab('creator',this)"><div class="nav-title">🎨 Content Creator</div></div>
-<div class="nav-item" onclick="showTab('thumbnail',this)"><div class="nav-title">🖼️ Thumbnail Studio</div></div>
-<div class="nav-item" onclick="showTab('hooks',this)"><div class="nav-title">🎣 Hook &amp; Title Lab</div></div>
-<div class="nav-item" onclick="showTab('editor',this)"><div class="nav-title">🎬 Editor Plan{% if not is_pro %} 🔒 Pro{% endif %}</div></div>
-<div class="nav-item" onclick="showTab('voiceover',this)"><div class="nav-title">🎙️ Voiceover Studio{% if not is_pro %} 🔒 Pro{% endif %}</div></div>
+<div class="nav-item" onclick="showTab('creator',this)"><div class="nav-title"> Content Creator</div></div>
+<div class="nav-item" onclick="showTab('thumbnail',this)"><div class="nav-title"> Thumbnail Studio</div></div>
+<div class="nav-item" onclick="showTab('hooks',this)"><div class="nav-title"> Hook &amp; Title Lab</div></div>
+<div class="nav-item" onclick="showTab('editor',this)"><div class="nav-title"> Editor Plan{% if not is_pro %}  Pro{% endif %}</div></div>
+<div class="nav-item" onclick="showTab('voiceover',this)"><div class="nav-title"> Voiceover Studio{% if not is_pro %}  Pro{% endif %}</div></div>
 <div class="nav-group">3. Check &amp; Plan</div>
-<div class="nav-item" onclick="showTab('checker',this)"><div class="nav-title">🛡️ Content Checker</div></div>
-<div class="nav-item" onclick="showTab('planner',this)"><div class="nav-title">📅 Content Planner</div></div>
-<div class="nav-item" onclick="showTab('chat',this)"><div class="nav-title">💬 AI Chat{% if not is_pro %} 🔒 Pro{% endif %}</div></div>
-<div class="nav-item" onclick="showTab('library',this)"><div class="nav-title">📚 My Library</div></div>
-<div class="nav-item" onclick="showTab('account',this)"><div class="nav-title">🔒 Account</div></div>
-{% if is_pro %}<div class="nav-item" onclick="location.href='/pro'"><div class="nav-title">⭐ Pro — Active ✓</div></div>{% else %}<div class="nav-item" onclick="location.href='/pro'"><div class="nav-title">⭐ Pro — Upgrade Karein</div></div>{% endif %}
+<div class="nav-item" onclick="showTab('checker',this)"><div class="nav-title"> Content Checker</div></div>
+<div class="nav-item" onclick="showTab('planner',this)"><div class="nav-title"> Content Planner</div></div>
+<div class="nav-item" onclick="showTab('chat',this)"><div class="nav-title"> AI Chat{% if not is_pro %}  Pro{% endif %}</div></div>
+<div class="nav-item" onclick="showTab('library',this)"><div class="nav-title"> My Library</div></div>
+<div class="nav-item" onclick="showTab('account',this)"><div class="nav-title"> Account</div></div>
+{% if is_pro %}<div class="nav-item" onclick="location.href='/pro'"><div class="nav-title"> Pro — Active </div></div>{% else %}<div class="nav-item" onclick="location.href='/pro'"><div class="nav-title"> Pro — Upgrade Karein</div></div>{% endif %}
 </div>
 <div class="main">
-<div class="topbar"><button class="menu-btn" onclick="toggleMenu()" aria-label="Menu">☰</button><div class="user-chip"><div class="avatar">{{ username[0]|upper }}</div><div class="user-info">Logged in as <span>{{ username }}</span></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">{% if is_pro %}<span class="plan-badge pro-badge">⭐ PRO{% if is_trial %} Trial{% endif %}{% if pro_until %} · {{ pro_until.strftime('%d %b %Y') }}{% elif trial_until %} · {{ trial_until.strftime('%d %b %Y') }} tak{% endif %}</span>{% else %}<span class="plan-badge free-badge">FREE · Aaj <span id="usageMeter">{{ usage_today }}/{{ usage_limit }}</span> use</span>{% endif %}{% if is_admin %}<a href="/admin" class="pro-btn" style="background:linear-gradient(135deg,#7c3aed,#2563eb)">🛡️ Admin</a>{% endif %}<a href="/pro" class="pro-btn">⭐ Pro</a><form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="logout" type="submit" style="cursor:pointer;border:0;font:inherit">Logout</button></form></div></div>
+<div class="topbar"><button class="menu-btn" onclick="toggleMenu()" aria-label="Menu"></button><div class="user-chip"><div class="avatar">{{ username[0]|upper }}</div><div class="user-info">Logged in as <span>{{ username }}</span></div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">{% if is_pro %}<span class="plan-badge pro-badge"> PRO{% if is_trial %} Trial{% endif %}{% if pro_until %} · {{ pro_until.strftime('%d %b %Y') }}{% elif trial_until %} · {{ trial_until.strftime('%d %b %Y') }} tak{% endif %}</span>{% else %}<span class="plan-badge free-badge">FREE · Aaj <span id="usageMeter">{{ usage_today }}/{{ usage_limit }}</span> use</span>{% endif %}{% if is_admin %}<a href="/admin" class="pro-btn" style="background:linear-gradient(135deg,#b8860b,#b8860b)"> Admin</a>{% endif %}<a href="/pro" class="pro-btn"> Pro</a><form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="logout" type="submit" style="cursor:pointer;border:0;font:inherit">Logout</button></form></div></div>
 <div class="content">
-{% if site_notice %}<div class="new-banner" style="border-color:rgba(245,158,11,.5)"><b>📢 Notice:</b><span>{{ site_notice }}</span></div>{% endif %}
+{% if site_notice %}<div class="new-banner" style="border-color:rgba(245,158,11,.5)"><b> Notice:</b><span>{{ site_notice }}</span></div>{% endif %}
 
 <!-- DASHBOARD -->
 <div id="dashboard" class="tab active">
-<div class="page-title">Welcome Back, {{ username }}! 👋</div>
+<div class="page-title">Welcome Back, {{ username }}! </div>
 <p class="page-sub">Ye kya karta hai: Aaj Pakistan mein kya trending hai aur kis niche mein video banani chahiye — sab kuch khud load hota hai, kuch type karne ki zaroorat nahi.</p>
-{% if is_trial %}<div class="new-banner" style="border-color:rgba(245,158,11,.5)"><b>⏰ Free Pro trial: {% if trial_days_left == 0 %}Aaj aakhri din!{% else %}{{ trial_days_left }} din baaki!{% endif %}</b><span>Trial khatam hote hi aap Free par wapas aa jayenge — Voiceover, Editor Plan aur AI Chat band ho jayenge.</span><a class="btn btn-sm" href="/pro" style="text-decoration:none">Pro Lo →</a></div>{% endif %}
-<div class="new-banner"><b>👋 New here?</b><span>Start from Step 1 — bas 3 steps mein pehla video plan karein.</span><button class="btn btn-sm" onclick="document.getElementById('wizard').scrollIntoView({behavior:'smooth',block:'center'})">Step 1 se shuru karein ↓</button></div>
+{% if is_trial %}<div class="new-banner" style="border-color:rgba(245,158,11,.5)"><b> Free Pro trial: {% if trial_days_left == 0 %}Aaj aakhri din!{% else %}{{ trial_days_left }} din baaki!{% endif %}</b><span>Trial khatam hote hi aap Free par wapas aa jayenge — Voiceover, Editor Plan aur AI Chat band ho jayenge.</span><a class="btn btn-sm" href="/pro" style="text-decoration:none">Pro Lo →</a></div>{% endif %}
+<div class="new-banner"><b> New here?</b><span>Start from Step 1 — bas 3 steps mein pehla video plan karein.</span><button class="btn btn-sm" onclick="document.getElementById('wizard').scrollIntoView({behavior:'smooth',block:'center'})">Step 1 se shuru karein ↓</button></div>
 <div id="wizard" class="step-grid">
 <div class="step-card"><div class="step-num">1</div><h3>Apna channel analyze karein</h3><p>Score aur top videos dekhein — kya chal raha hai, kya nahi.</p><button class="btn btn-grad-1" onclick="showTabById('analyzer')">Step 1 — Analyze karein</button></div>
 <div class="step-card"><div class="step-num">2</div><h3>Viral idea chunein</h3><p>Apni niche ke 10 viral titles aur hooks mein se ek chunein.</p><button class="btn btn-grad-2" onclick="showTabById('research')">Step 2 — Idea dhoondein</button></div>
 <div class="step-card"><div class="step-num">3</div><h3>Script banayein aur voiceover karein</h3><p>Poora script likhwayein, phir uski voice banayein. Bas!</p><button class="btn btn-grad-3" onclick="showTabById('creator')">Step 3 — Script banayein</button></div>
 </div>
-<div class="tool-card"><div class="tool-title">🔥 Aaj ke trending niches — kisi ek par click karein</div>
+<div class="tool-card"><div class="tool-title"> Aaj ke trending niches — kisi ek par click karein</div>
 <p class="hint">Ye niches AI ne aaj ke trends dekh kar nikale hain. Kisi niche par click karein to uske ideas mil jayenge.</p>
 <div id="nicheCards" style="margin-top:14px"><p class="hint">Loading trending niches...</p></div></div>
-<div class="tool-card"><div class="tool-title">📺 Pakistan Trending Videos</div>
+<div class="tool-card"><div class="tool-title"> Pakistan Trending Videos</div>
 <div id="trendingVideos" style="margin-top:14px"><p class="hint">Loading trending videos...</p></div>
 <p class="hint" id="trendingNote"></p></div>
 </div>
 
 <!-- ANALYZER -->
 <div id="analyzer" class="tab">
-<div class="page-title">📊 Channel Analyzer</div>
+<div class="page-title"> Channel Analyzer</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Kisi bhi YouTube channel ka score, top videos aur AI report.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Channel ka naam likhein &nbsp;2. <b>Analyze Now</b> dabayein &nbsp;3. Score aur strengths dekhein.</div>
@@ -312,26 +313,26 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="input-group"><input type="text" id="channelInput" placeholder="e.g. @apnachannel"><button class="btn" id="analyzeBtn" onclick="analyzeChannel()">Analyze Now</button></div>
 <div id="analyzeOut" style="display:none">
 <div class="stat-grid">
-<div class="stat-card stat-subs"><div class="stat-label">👥 Subscribers</div><div class="stat-value" id="stSubs">—</div></div>
-<div class="stat-card stat-views"><div class="stat-label">👁️ Total Views</div><div class="stat-value" id="stViews">—</div></div>
-<div class="stat-card stat-videos"><div class="stat-label">🎬 Videos</div><div class="stat-value" id="stVideos">—</div></div>
-<div class="stat-card stat-score"><div class="stat-label">📈 Avg Views / Video</div><div class="stat-value" id="stAvg">—</div></div>
-<div class="stat-card stat-views"><div class="stat-label">🗓️ Uploads / Month</div><div class="stat-value" id="stFreq">—</div></div>
-<div class="stat-card stat-subs"><div class="stat-label">⭐ Best Upload Day</div><div class="stat-value" id="stBestDay" style="font-size:24px">—</div></div>
+<div class="stat-card stat-subs"><div class="stat-label"> Subscribers</div><div class="stat-value" id="stSubs">—</div></div>
+<div class="stat-card stat-views"><div class="stat-label"> Total Views</div><div class="stat-value" id="stViews">—</div></div>
+<div class="stat-card stat-videos"><div class="stat-label"> Videos</div><div class="stat-value" id="stVideos">—</div></div>
+<div class="stat-card stat-score"><div class="stat-label"> Avg Views / Video</div><div class="stat-value" id="stAvg">—</div></div>
+<div class="stat-card stat-views"><div class="stat-label"> Uploads / Month</div><div class="stat-value" id="stFreq">—</div></div>
+<div class="stat-card stat-subs"><div class="stat-label"> Best Upload Day</div><div class="stat-value" id="stBestDay" style="font-size:24px">—</div></div>
 </div>
 <div class="score-wrap"><div>Growth Score: <span class="score-num" id="scoreNum">—</span> / 100</div><div class="score-bar"><div class="score-fill" id="scoreFill" style="width:0%"></div></div><p class="hint" id="scoreText"></p></div>
 <div class="two-col">
-<div class="col-card good"><h3>✅ Strengths — Kya achha hai</h3><ul id="strengthList"></ul></div>
-<div class="col-card bad"><h3>⚠️ Weaknesses — Kya sudharna hai</h3><ul id="weakList"></ul></div>
+<div class="col-card good"><h3> Strengths — Kya achha hai</h3><ul id="strengthList"></ul></div>
+<div class="col-card bad"><h3> Weaknesses — Kya sudharna hai</h3><ul id="weakList"></ul></div>
 </div>
 <div class="section-label">Top 5 Videos</div>
 <div id="topVideos"></div>
 <div class="section-label">AI Report</div>
 <div id="aiReport" class="result show" style="display:block"></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('analyzer')">💾 Ye Report Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('analyzer')"> Ye Report Save Karein</button>
 </div>
 </div>
-<div class="tool-card"><div class="tool-title">🔥 Viral Score — Kya ye title viral hoga?</div>
+<div class="tool-card"><div class="tool-title"> Viral Score — Kya ye title viral hoga?</div>
 <p class="hint">Title, thumbnail text aur niche likhein — score 0-100 aur kya sudharna hai, turant milega.</p>
 <div class="input-group">
 <input type="text" id="viralTitle" placeholder="Video title">
@@ -349,10 +350,10 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- COMPARE -->
 <div id="compare" class="tab">
-<div class="page-title">⚖️ Compare Channels</div>
+<div class="page-title"> Compare Channels</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Do channels aamne-saamne — har metric par kaun jeeta.</div>
-<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Dono channels likhein &nbsp;2. <b>Compare</b> dabayein &nbsp;3. Green ✓ wala jeeta.</div>
+<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Dono channels likhein &nbsp;2. <b>Compare</b> dabayein &nbsp;3. Green  wala jeeta.</div>
 <div class="g-row"><span class="g-label">Example:</span> Apne channel aur ek competitor ka @handle likhein — bas Compare dabayein.</div>
 </div>
 <div class="tool-card">
@@ -367,7 +368,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- RESEARCH -->
 <div id="research" class="tab">
-<div class="page-title">🔍 Research &amp; Ideas</div>
+<div class="page-title"> Research &amp; Ideas</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Aapki niche ke 10 viral titles, hook aur thumbnail text.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Niche likhein &nbsp;2. <b>10 Viral Ideas</b> dabayein &nbsp;3. Pasand wala title copy karein.</div>
@@ -377,20 +378,20 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="input-group"><input type="text" id="nicheInput" placeholder="e.g. AI Tools"><button class="btn" id="ideasBtn" onclick="getIdeas()">10 Viral Ideas</button></div>
 <p class="hint">Trending niches se shuru karein:</p><div id="nicheChips"></div>
 <div id="ideasOut" style="margin-top:18px"></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('ideas')">💾 Ideas Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('ideas')"> Ideas Save Karein</button>
 </div>
 </div>
 
 <!-- CREATOR -->
 <div id="creator" class="tab">
-<div class="page-title">🎨 Content Creator</div>
+<div class="page-title"> Content Creator</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Poora video script, SEO titles/tags aur subtitles — teeno ek jagah.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Topic likhein &nbsp;2. <b>Script Banayein</b> dabayein &nbsp;3. Script copy karke Voiceover mein sunain.</div>
 <div class="g-row"><span class="g-label">Example:</span> Topic "Mariana Trench ke raaz" likha hai — bas shuru karein.</div>
 </div>
 
-<div class="tool-card"><div class="tool-title">📝 Script Writer</div>
+<div class="tool-card"><div class="tool-title"> Script Writer</div>
 <p class="hint">Topic likhein, duration chunein — hook, intro, 3 main points aur CTA ke saath poora Roman Urdu script milega.</p>
 <div class="input-group">
 <input type="text" id="scriptTopic" placeholder="e.g. Mariana Trench ke raaz">
@@ -403,12 +404,12 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="section-label">Intro</div><p id="scIntro" style="font-size:17px"></p>
 <div class="section-label">Main Points</div><div id="scPoints"></div>
 <div class="section-label">Call To Action</div><p id="scCta" style="font-size:17px"></p>
-<button class="btn btn-ghost btn-sm" onclick="copyText('fullScriptText')">📋 Poora Script Copy Karein</button>
-<button class="btn btn-ghost btn-sm" onclick="saveCurrent('script')">💾 Script Save Karein</button>
+<button class="btn btn-ghost btn-sm" onclick="copyText('fullScriptText')"> Poora Script Copy Karein</button>
+<button class="btn btn-ghost btn-sm" onclick="saveCurrent('script')"> Script Save Karein</button>
 <pre class="script" id="fullScriptText" style="margin-top:14px;background:#18181b;border-radius:10px;padding:20px"></pre>
 </div></div>
 
-<div class="tool-card"><div class="tool-title">🏷️ Title / Description / Tags</div>
+<div class="tool-card"><div class="tool-title"> Title / Description / Tags</div>
 <p class="hint">Topic likhein — 5 clickable titles, SEO description, 15 tags aur 4 SEO tips milenge.</p>
 <div class="input-group"><input type="text" id="seoTopic" placeholder="e.g. GTA 6 Pakistan"><button class="btn" id="seoBtn" onclick="makeSeo()">SEO Package</button></div>
 <div id="seoOut" style="display:none">
@@ -416,21 +417,21 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="section-label">Description</div><p id="seoDesc" style="font-size:17px"></p>
 <div class="section-label">Tags</div><div id="seoTags"></div>
 <div class="section-label">SEO Tips</div><ul id="seoTips" style="margin-left:20px"></ul>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('seo')">💾 SEO Package Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('seo')"> SEO Package Save Karein</button>
 </div></div>
 
-<div class="tool-card"><div class="tool-title">💬 Subtitle Generator</div>
+<div class="tool-card"><div class="tool-title"> Subtitle Generator</div>
 <p class="hint">Apna script paste karein — SRT file ban jayegi, har line 3 second ki, download karke video mein lagayein.</p>
 <textarea id="subText" maxlength="6000" placeholder="Script yahan paste karein..." style="width:100%;height:130px;padding:14px;background:#18181b;border:1px solid #3f3f46;border-radius:10px;color:#fff"></textarea>
 <div class="input-group"><button class="btn" id="subBtn" onclick="makeSubtitles()">SRT Banayein</button>
-<button class="btn btn-ghost" id="subDl" style="display:none" onclick="downloadSrt()">⬇️ SRT Download Karein</button></div>
+<button class="btn btn-ghost" id="subDl" style="display:none" onclick="downloadSrt()"> SRT Download Karein</button></div>
 <pre class="script" id="subOut" style="display:none;background:#18181b;border-radius:10px;padding:20px"></pre>
 </div>
 </div>
 
 <!-- THUMBNAIL STUDIO -->
 <div id="thumbnail" class="tab">
-<div class="page-title">🖼️ Thumbnail Studio</div>
+<div class="page-title"> Thumbnail Studio</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Title aur script dein — 3 ready thumbnail prompts milenge jo aap Midjourney, Leonardo, DALL-E ya Ideogram ko dekar thumbnail bana sakte hain.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Title likhein &nbsp;2. Script ya topic likhein &nbsp;3. <b>Thumbnail Prompts</b> dabayein &nbsp;4. Pasand wala prompt copy karke AI image tool mein paste karein.</div>
@@ -444,15 +445,15 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div id="thumbCopyBox" style="display:none;margin-top:16px">
 <div class="section-label">Sab se best — Copy-Paste Prompt</div>
 <pre class="script" id="thumbCopyPrompt" style="background:#18181b;border-radius:10px;padding:20px"></pre>
-<button class="btn btn-ghost btn-sm" onclick="copyText('thumbCopyPrompt')">📋 Prompt Copy Karein</button>
-<button class="btn btn-ghost btn-sm" onclick="saveCurrent('thumbnail')">💾 Thumbnail Prompts Save Karein</button>
+<button class="btn btn-ghost btn-sm" onclick="copyText('thumbCopyPrompt')"> Prompt Copy Karein</button>
+<button class="btn btn-ghost btn-sm" onclick="saveCurrent('thumbnail')"> Thumbnail Prompts Save Karein</button>
 </div>
 </div>
 </div>
 
 <!-- HOOK & TITLE LAB -->
 <div id="hooks" class="tab">
-<div class="page-title">🎣 Hook &amp; Title Lab</div>
+<div class="page-title"> Hook &amp; Title Lab</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Topic dein — 10 hooks (pehle 5 second) aur 10 titles, har title ka CTR score ke saath.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Topic likhein &nbsp;2. <b>Hooks</b> ya <b>Titles</b> dabayein &nbsp;3. Sab se zyada score wala chunein.</div>
@@ -465,15 +466,15 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <button class="btn btn-grad-1" id="titleBtn" onclick="getTitles()">10 Titles + CTR</button>
 </div>
 <div id="hooksOut" style="margin-top:18px"></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="saveCurrent('hooks')">💾 Hooks Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="saveCurrent('hooks')"> Hooks Save Karein</button>
 <div id="titlesOut" style="margin-top:18px"></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="saveCurrent('titles')">💾 Titles Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="saveCurrent('titles')"> Titles Save Karein</button>
 </div>
 </div>
 
 <!-- EDITOR PLAN -->
 <div id="editor" class="tab">
-<div class="page-title">🎬 Editor Plan</div>
+<div class="page-title"> Editor Plan</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Script dein — professional editor jaisa poora plan: scene-by-scene visual, B-roll, transition, SFX, music, chapters, color grade aur pacing tips.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Script paste karein &nbsp;2. Duration chunein &nbsp;3. <b>Edit Plan Banayein</b> dabayein.</div>
@@ -491,20 +492,20 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <table><thead><tr><th>Time</th><th>Visual</th><th>B-Roll</th><th>Transition</th><th>SFX / Music</th></tr></thead><tbody id="editorScenes"></tbody></table>
 <div class="section-label">Chapters (Timestamps)</div><div id="editorChapters"></div>
 <div class="two-col">
-<div class="col-card"><h3>🎨 Color Grade</h3><p id="editorGrade"></p></div>
-<div class="col-card"><h3>💬 Subtitle Style</h3><p id="editorSubs"></p></div>
+<div class="col-card"><h3> Color Grade</h3><p id="editorGrade"></p></div>
+<div class="col-card"><h3> Subtitle Style</h3><p id="editorSubs"></p></div>
 </div>
 <div class="section-label">Pacing Tips</div><ul id="editorPacing" style="margin-left:20px"></ul>
 <pre class="script" id="editorText" style="display:none;background:#18181b;border-radius:10px;padding:20px;margin-top:14px"></pre>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="downloadEditor()">⬇️ Edit Plan Download Karein (.txt)</button>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('editor')">💾 Edit Plan Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="downloadEditor()"> Edit Plan Download Karein (.txt)</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('editor')"> Edit Plan Save Karein</button>
 </div>
 {% else %}
 <div class="tool-card" style="text-align:center;padding:40px 20px">
-<div style="font-size:48px">🔒</div>
+<div style="font-size:48px"></div>
 <h3 style="margin:12px 0">Editor Plan — Pro Feature</h3>
 <p class="hint">Professional editor jaisa poora plan (scene breakdown, B-roll, chapters, color grade, pacing tips) sirf Pro users ke liye hai.</p>
-<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none">⭐ Pro Lo — Rs. 10,000/month</a>
+<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none"> Pro Lo — $36/month (First 50, 40% off)</a>
 </div>
 {% endif %}
 </div>
@@ -512,7 +513,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- CHECKER -->
 <div id="checker" class="tab">
-<div class="page-title">🛡️ Content Checker</div>
+<div class="page-title"> Content Checker</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Script sach hai? Copyright risk? SEO score? — ek click mein check.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Script paste karein &nbsp;2. <b>Check Karein</b> dabayein &nbsp;3. Green = theek, Red = sudharein.</div>
@@ -526,11 +527,11 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <p id="checkExplain" style="font-size:17px"></p>
 <div class="two-col">
 <div class="col-card"><h3>© Copyright Risk: <span id="copyRisk">—</span></h3><ul id="copyNotes"></ul></div>
-<div class="col-card"><h3>📈 SEO Score: <span id="seoScore">—</span>/100</h3><div id="checkList"></div></div>
+<div class="col-card"><h3> SEO Score: <span id="seoScore">—</span>/100</h3><div id="checkList"></div></div>
 </div>
 </div>
 </div>
-<div class="tool-card"><div class="tool-title">⏱️ Retention Check — Log video kab chhodenge?</div>
+<div class="tool-card"><div class="tool-title"> Retention Check — Log video kab chhodenge?</div>
 <p class="hint">Wahi script upar wale box se use hogi — pacing score, boring lines, drop points aur 3 fixes milenge.</p>
 <div class="input-group"><button class="btn" id="retBtn" onclick="checkRetention()">Retention Check Karein</button></div>
 <div id="retOut" style="display:none">
@@ -540,7 +541,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="section-label">Drop points — Yahan viewer video chhodega</div><ul id="retDrop" style="margin-left:20px"></ul>
 <div class="section-label">3 Fixes</div><ul id="retFix" style="margin-left:20px"></ul>
 </div></div>
-<div class="tool-card"><div class="tool-title">🚀 Upload / Publish Checklist — Publish se pehle check</div>
+<div class="tool-card"><div class="tool-title"> Upload / Publish Checklist — Publish se pehle check</div>
 <p class="hint">Title, description aur tags likhein — har point pass/fail ke saath score milega. 80+ ho to publish karein.</p>
 <div class="input-group">
 <input type="text" id="pubTitle" placeholder="Video title">
@@ -559,7 +560,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- PLANNER -->
 <div id="planner" class="tab">
-<div class="page-title">📅 Content Planner</div>
+<div class="page-title"> Content Planner</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> 7 din ka content calendar — har din title, Short/Long aur hook.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Niche likhein &nbsp;2. Din chunein &nbsp;3. <b>Calendar Banayein</b> dabayein.</div>
@@ -572,13 +573,13 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <button class="btn" id="planBtn" onclick="makePlan()">Calendar Banayein</button>
 </div>
 <div id="planOut" style="display:none"><table><thead><tr><th>Day</th><th>Title</th><th>Format</th><th>Hook</th></tr></thead><tbody id="planBody"></tbody></table></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('planner')">💾 Calendar Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveCurrent('planner')"> Calendar Save Karein</button>
 </div>
 </div>
 
 <!-- TRENDS -->
 <div id="trends" class="tab">
-<div class="page-title">📈 Google Trends</div>
+<div class="page-title"> Google Trends</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Keyword kitna search ho raha hai — chart aur related searches.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Keyword likhein &nbsp;2. <b>Check Trend</b> dabayein &nbsp;3. Upar jaata graph = acha topic.</div>
@@ -593,7 +594,7 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- VOICEOVER -->
 <div id="voiceover" class="tab">
-<div class="page-title">🎙️ Voiceover Studio</div>
+<div class="page-title"> Voiceover Studio</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Script se Urdu ya English mein AI voice banayein.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Script paste karein &nbsp;2. Language chunein &nbsp;3. <b>Generate Voice</b> dabayein, phir play karein. Agar server voice na banaye to <b>Browser se Suno</b> dabayein — browser khud suna dega.</div>
@@ -603,21 +604,21 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="tool-card"><div class="tool-title">Generate AI Voice</div>
 <textarea id="voText" maxlength="2000" oninput="voCount()" placeholder="Enter your script here..." style="width:100%;height:150px;padding:14px;background:#18181b;border:1px solid #3f3f46;border-radius:10px;color:#fff;margin-bottom:8px"></textarea>
 <p class="hint"><span id="voChars">0</span> / 2000 characters</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="voLang" style="flex:0 0 200px"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button class="btn" id="voBtn" onclick="generateVoice()">Generate Voice</button><button class="btn btn-ghost" onclick="speakBrowser()">🔊 Browser se Suno</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="voLang" style="flex:0 0 200px"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button class="btn" id="voBtn" onclick="generateVoice()">Generate Voice</button><button class="btn btn-ghost" onclick="speakBrowser()"> Browser se Suno</button></div>
 <div id="voResult" style="margin-top:20px;display:none"><audio id="audioPlayer" controls style="width:100%"></audio></div></div>
 {% else %}
 <div class="tool-card" style="text-align:center;padding:40px 20px">
-<div style="font-size:48px">🔒</div>
+<div style="font-size:48px"></div>
 <h3 style="margin:12px 0">Voiceover Studio — Pro Feature</h3>
 <p class="hint">Script se Urdu ya English mein AI voice banayein — sirf Pro users ke liye hai.</p>
-<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none">⭐ Pro Lo — Rs. 10,000/month</a>
+<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none"> Pro Lo — $36/month (First 50, 40% off)</a>
 </div>
 {% endif %}
 </div>
 
 <!-- CHAT -->
 <div id="chat" class="tab">
-<div class="page-title">💬 AI Chat — Growth Coach</div>
+<div class="page-title"> AI Chat — Growth Coach</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> YouTube growth coach — koi bhi sawal, Roman Urdu mein jawab.</div>
 <div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Sawal likhein &nbsp;2. <b>Send</b> dabayein &nbsp;3. Jawab parhein, aage sawal poochein.</div>
@@ -627,24 +628,24 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 <div class="tool-card">
 <div class="chat-box" id="chatBox"><div class="bubble ai">Assalam-o-Alaikum! Main aapka YouTube growth coach hun. Poochein — channel grow kaise karein, viral title kya ho, ya agla video kis par banayein?</div></div>
 <div class="input-group"><input type="text" id="chatInput" placeholder="e.g. Mere channel par views nahi aa rahe, kya karun?" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" id="chatBtn" onclick="sendChat()">Send</button></div>
-<button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="saveCurrent('chat')">💾 Chat Save Karein</button>
+<button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="saveCurrent('chat')"> Chat Save Karein</button>
 </div>
 {% else %}
 <div class="tool-card" style="text-align:center;padding:40px 20px">
-<div style="font-size:48px">🔒</div>
+<div style="font-size:48px"></div>
 <h3 style="margin:12px 0">AI Chat — Growth Coach — Pro Feature</h3>
 <p class="hint">YouTube growth coach se koi bhi sawal poochein, Roman Urdu mein jawab payein — sirf Pro users ke liye hai.</p>
-<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none">⭐ Pro Lo — Rs. 10,000/month</a>
+<a href="/pro" class="btn" style="display:inline-block;margin-top:16px;text-decoration:none"> Pro Lo — $36/month (First 50, 40% off)</a>
 </div>
 {% endif %}
 </div>
 
 <!-- MY LIBRARY -->
 <div id="library" class="tab">
-<div class="page-title">📚 My Library</div>
+<div class="page-title"> My Library</div>
 <div class="guide-box">
 <div class="g-row"><span class="g-label">Ye kya hai?</span> Aapka apna saved kaam — sirf aapki items yahan dikhti hain, kisi aur ki nahi.</div>
-<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Kisi bhi tool mein <b>💾 Save</b> dabayein &nbsp;2. Yahan aakar dekhein &nbsp;3. Copy karein ya delete karein.</div>
+<div class="g-row"><span class="g-label">Kaise use karein?</span> 1. Kisi bhi tool mein <b> Save</b> dabayein &nbsp;2. Yahan aakar dekhein &nbsp;3. Copy karein ya delete karein.</div>
 <div class="g-row"><span class="g-label">Note:</span> Ye library sirf aapke account se jodi hui hai.</div>
 </div>
 <div class="tool-card">
@@ -655,33 +656,33 @@ pre.script{white-space:pre-wrap;font-family:'Inter',sans-serif;font-size:16px;li
 
 <!-- ACCOUNT -->
 <div id="account" class="tab">
-<div class="page-title">🔒 Account</div>
+<div class="page-title"> Account</div>
 <div class="tool-card"><div class="tool-title">Your account</div>
-<p class="hint">Username: <b style="color:#fff">{{ username }}</b><br>Email: <b style="color:#fff">{{ email }}</b><br>Your data is private to your account. Passwords are hashed. <a href="/privacy" style="color:#ff4d4d">Privacy Policy</a></p>
+<p class="hint">Username: <b style="color:#fff">{{ username }}</b><br>Email: <b style="color:#fff">{{ email }}</b><br>Your data is private to your account. Passwords are hashed. <a href="/privacy" style="color:#e8c766">Privacy Policy</a></p>
 <div style="margin-top:16px">
 {% if is_pro %}
-<p><span class="plan-badge pro-badge">⭐ PRO{% if is_trial %} Trial{% endif %}</span></p>
+<p><span class="plan-badge pro-badge"> PRO{% if is_trial %} Trial{% endif %}</span></p>
 <p class="hint">{% if plan_label %}Plan: <b style="color:#fff">{{ plan_label }}</b><br>{% endif %}{% if pro_until %}Valid until: <b style="color:#fff">{{ pro_until.strftime('%d %b %Y') }}</b>{% elif trial_until %}Trial ends: <b style="color:#fff">{{ trial_until.strftime('%d %b %Y') }}</b> ({{ trial_days_left }} din baaki){% endif %}</p>
-{% if not is_trial %}<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none">🔁 Renew / Plan Badlein</a>{% else %}<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none">⭐ Pro Lo — Trial Khatam Hone Se Pehle</a>{% endif %}
-<a href="/pro/request" class="btn btn-ghost" style="display:inline-block;margin-top:10px;text-decoration:none">📋 Meri Pro Request Dekhein</a>
+{% if not is_trial %}<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none"> Renew / Plan Badlein</a>{% else %}<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none"> Pro Lo — Trial Khatam Hone Se Pehle</a>{% endif %}
+<a href="/pro/request" class="btn btn-ghost" style="display:inline-block;margin-top:10px;text-decoration:none"> Meri Pro Request Dekhein</a>
 {% else %}
 <p><span class="plan-badge free-badge">FREE</span></p>
 <p class="hint">Aaj ke AI uses: <b style="color:#fff">{{ usage_today }}/{{ usage_limit }}</b> (roz reset hota hai)</p>
-<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none">⭐ Pro Lo — Unlimited</a>
-<a href="/pro/request" class="btn btn-ghost" style="display:inline-block;margin-top:10px;text-decoration:none">📋 Meri Pro Request Dekhein</a>
+<a href="/pro" class="btn" style="display:inline-block;margin-top:10px;text-decoration:none"> Pro Lo — Unlimited</a>
+<a href="/pro/request" class="btn btn-ghost" style="display:inline-block;margin-top:10px;text-decoration:none"> Meri Pro Request Dekhein</a>
 {% endif %}
 </div></div>
-<div class="tool-card"><div class="tool-title">🔑 Password badlein</div>
+<div class="tool-card"><div class="tool-title"> Password badlein</div>
 <div class="input-group"><input type="password" id="curPwd" placeholder="Current password"><input type="password" id="newPwd" placeholder="Naya password (8+ chars, 1 uppercase, 1 number)"></div>
 <button class="btn" onclick="changePassword()">Password Badlein</button>
 <p class="hint" style="margin-top:10px">Password badalte hi doosre devices se logout ho jayega (security).</p></div>
-<div class="tool-card"><div class="tool-title">📱 Sessions aur data</div>
+<div class="tool-card"><div class="tool-title"> Sessions aur data</div>
 <button class="btn btn-ghost" onclick="logoutAll()">Doosre Devices Se Logout Karein</button>
-<a href="/api/account/export" class="btn btn-ghost" style="text-decoration:none">⬇️ Mera Data Download Karein (JSON)</a>
+<a href="/api/account/export" class="btn btn-ghost" style="text-decoration:none"> Mera Data Download Karein (JSON)</a>
 <p class="hint" style="margin-top:14px">Account delete karne se aapka account, library aur requests sab hamesha ke liye delete ho jayenge.</p>
-<button class="btn btn-ghost" style="color:#ff6b6b;border-color:#ff6b6b" onclick="deleteAccount()">🗑️ Account Delete Karein</button></div>
+<button class="btn btn-ghost" style="color:#ff6b6b;border-color:#ff6b6b" onclick="deleteAccount()"> Account Delete Karein</button></div>
 </div>
-
+<footer style="text-align:center;color:#9a9aa5;font-size:13px;padding:28px 12px 8px;line-height:1.8"><a href="/about" style="color:#c9c9d1">About</a> • <a href="/privacy" style="color:#c9c9d1">Privacy Policy</a> • <a href="/terms" style="color:#c9c9d1">Terms</a> • <a href="/refund" style="color:#c9c9d1">Refund Policy</a><br>© 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan</footer>
 </div>
 </div>
 <div id="toast" class="toast" role="alert"></div>
@@ -750,7 +751,7 @@ const btn=document.getElementById('cmpBtn');setBusy(btn,true,'Comparing...');doc
 try{const d=await post('/api/compare',{channel1:a,channel2:b});
 if(d.error){showToast('Error: '+d.error);return;}
 document.getElementById('cmpOut').style.display='block';
-let rows=d.rows.map(r=>'<tr><td>'+esc(r.metric)+'</td><td>'+(r.winner==='A'?'<span class="winner">'+fmt(r.a)+' ✓</span>':fmt(r.a))+'</td><td>'+(r.winner==='B'?'<span class="winner">'+fmt(r.b)+' ✓</span>':fmt(r.b))+'</td></tr>').join('');
+let rows=d.rows.map(r=>'<tr><td>'+esc(r.metric)+'</td><td>'+(r.winner==='A'?'<span class="winner">'+fmt(r.a)+' </span>':fmt(r.a))+'</td><td>'+(r.winner==='B'?'<span class="winner">'+fmt(r.b)+' </span>':fmt(r.b))+'</td></tr>').join('');
 document.getElementById('cmpTable').innerHTML='<table><thead><tr><th>Metric</th><th>'+esc(d.a.name)+'</th><th>'+esc(d.b.name)+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
 document.getElementById('cmpVerdict').innerText='Verdict: '+d.verdict;}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Compare');}
@@ -761,7 +762,7 @@ const btn=document.getElementById('ideasBtn');setBusy(btn,true,'Ideas ban rahe h
 try{const d=await post('/api/ideas',{niche:niche});
 if(d.error){out.innerHTML='<p class="hint">Error: '+esc(d.error)+'</p>';return;}
 window._last=window._last||{};window._last.ideas=JSON.stringify(d.ideas||[],null,2);window._last.ideasTitle='Ideas — '+(d.niche||'');
-out.innerHTML=(d.ideas||[]).map((it,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(it.title)+'</h3><p><b>Hook (pehle 5 sec):</b> '+esc(it.hook)+'</p><p><b>Thumbnail:</b> <span class="tag">'+esc(it.thumbnail)+'</span></p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(it.title)+')">📋 Title Copy Karein</button></div>').join('');}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
+out.innerHTML=(d.ideas||[]).map((it,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(it.title)+'</h3><p><b>Hook (pehle 5 sec):</b> '+esc(it.hook)+'</p><p><b>Thumbnail:</b> <span class="tag">'+esc(it.thumbnail)+'</span></p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(it.title)+')"> Title Copy Karein</button></div>').join('');}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
 setBusy(btn,false,'10 Viral Ideas');}
 
 async function makeScript(){
@@ -813,7 +814,7 @@ document.getElementById('checkExplain').innerText=d.explanation||'';
 document.getElementById('copyRisk').innerText=d.copyright_risk||'—';
 document.getElementById('copyNotes').innerHTML=(d.copyright_notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('')||'<li>Koi note nahi.</li>';
 document.getElementById('seoScore').innerText=d.seo_score;
-document.getElementById('checkList').innerHTML=Object.entries(d.checks||{}).map(([k,vv])=>'<div class="check-row"><span>'+esc(k)+'</span><span class="'+(vv?'ok':'no')+'">'+(vv?'✓':'✗')+'</span></div>').join('');}catch(e){showToast('Server error — dobara try karein.');}
+document.getElementById('checkList').innerHTML=Object.entries(d.checks||{}).map(([k,vv])=>'<div class="check-row"><span>'+esc(k)+'</span><span class="'+(vv?'ok':'no')+'">'+(vv?'':'')+'</span></div>').join('');}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Check Karein');}
 
 async function makePlan(){
@@ -833,7 +834,7 @@ const btn=document.getElementById('trendBtn');setBusy(btn,true,'Fetching...');
 try{const d=await post('/api/trends',{keyword:kw});
 if(d.error){showToast('Error: '+d.error);}
 else{if(typeof Chart==='undefined'){showToast('Chart load nahi ho saka — connection check karein aur dobara try karein.');}else{document.getElementById('trendBox').style.display='block';if(chart)chart.destroy();
-chart=new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:d.dates,datasets:[{label:'Interest for "'+d.keyword+'"',data:d.values,borderColor:'#e50914',backgroundColor:'rgba(229,9,20,.1)',borderWidth:3,fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});}
+chart=new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:d.dates,datasets:[{label:'Interest for "'+d.keyword+'"',data:d.values,borderColor:'#d4a017',backgroundColor:'rgba(212,160,23,.1)',borderWidth:3,fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});}
 document.getElementById('relatedBox').innerHTML=(d.related_queries&&d.related_queries.length)?'<p class="hint"><b>Related searches:</b></p>'+d.related_queries.map(q=>'<span class="chip" onclick="document.getElementById(\'trendKeyword\').value="+jsStr(q)+";checkTrend()">'+esc(q)+'</span>').join(''):'';}}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Check Trend');}
 
@@ -887,7 +888,7 @@ return '<div class="idea-card"><h3>'+(i+1)+'. '+esc(v.name||('Style '+(i+1)))+'<
 +'<p><b>Colors:</b> '+colors+'</p>'
 +'<p style="font-size:15px"><b>Prompt:</b> '+esc(v.prompt||'')+'</p>'
 +'<p style="font-size:14px;color:var(--muted)"><b>Negative prompt:</b> '+esc(v.negative_prompt||'')+' &nbsp;•&nbsp; '+esc(v.aspect_ratio||'16:9')+'</p>'
-+'<button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(v.prompt||'')+')">📋 Prompt Copy Karein</button></div>';}).join('')
++'<button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(v.prompt||'')+')"> Prompt Copy Karein</button></div>';}).join('')
 +(d.ai_notes?'<p class="hint">'+esc(d.ai_notes)+'</p>':'');
 window._last=window._last||{};window._last.thumbnail=JSON.stringify(d.variations||[],null,2);window._last.thumbnailTitle='Thumbnail Prompts — '+(d.title||'');
 if(d.copy_prompt){document.getElementById('thumbCopyBox').style.display='block';
@@ -900,7 +901,7 @@ const btn=document.getElementById('hookBtn');setBusy(btn,true,'Hooks ban rahe ha
 const out=document.getElementById('hooksOut');out.innerHTML='<p class="hint">AI hooks bana raha hai...</p>';
 try{const d=await post('/api/hooks',{topic:topic});
 if(d.error){out.innerHTML='<p class="hint">Error: '+esc(d.error)+'</p>';return;}
-out.innerHTML='<div class="section-label">10 Hooks — Pehle 5 Second</div>'+(d.hooks||[]).map((h,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(h.hook)+'</h3><p><span class="tag">'+esc(h.type||'Hook')+'</span></p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(h.hook)+')">📋 Copy</button></div>').join('');window._last=window._last||{};window._last.hooks=JSON.stringify(d.hooks||[],null,2);window._last.hooksTitle='Hooks — '+topic;}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
+out.innerHTML='<div class="section-label">10 Hooks — Pehle 5 Second</div>'+(d.hooks||[]).map((h,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(h.hook)+'</h3><p><span class="tag">'+esc(h.type||'Hook')+'</span></p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(h.hook)+')"> Copy</button></div>').join('');window._last=window._last||{};window._last.hooks=JSON.stringify(d.hooks||[],null,2);window._last.hooksTitle='Hooks — '+topic;}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
 setBusy(btn,false,'10 Hooks');}
 
 async function getTitles(){
@@ -909,7 +910,7 @@ const btn=document.getElementById('titleBtn');setBusy(btn,true,'Titles ban rahe 
 const out=document.getElementById('titlesOut');out.innerHTML='<p class="hint">AI titles aur CTR score bana raha hai...</p>';
 try{const d=await post('/api/titles',{topic:topic});
 if(d.error){out.innerHTML='<p class="hint">Error: '+esc(d.error)+'</p>';return;}
-out.innerHTML='<div class="section-label">10 Titles — CTR Score ke saath</div>'+(d.titles||[]).map((t,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(t.title)+'</h3><p>CTR Score: <b style="color:#5eead4">'+esc(t.ctr)+'/100</b> — '+esc(t.reason||'')+'</p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(t.title)+')">📋 Copy</button></div>').join('');window._last=window._last||{};window._last.titles=JSON.stringify(d.titles||[],null,2);window._last.titlesTitle='Titles — '+topic;}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
+out.innerHTML='<div class="section-label">10 Titles — CTR Score ke saath</div>'+(d.titles||[]).map((t,i)=>'<div class="idea-card"><h3>'+(i+1)+'. '+esc(t.title)+'</h3><p>CTR Score: <b style="color:#f2c14e">'+esc(t.ctr)+'/100</b> — '+esc(t.reason||'')+'</p><button class="btn btn-ghost btn-sm" onclick="copyVal('+jsStr(t.title)+')"> Copy</button></div>').join('');window._last=window._last||{};window._last.titles=JSON.stringify(d.titles||[],null,2);window._last.titlesTitle='Titles — '+topic;}catch(e){out.innerHTML='<p class="hint">Server error.</p>';}
 setBusy(btn,false,'10 Titles + CTR');}
 
 async function makeEditor(){
@@ -935,7 +936,7 @@ if(d.error){showToast('Error: '+d.error);return;}
 document.getElementById('retOut').style.display='block';
 document.getElementById('retNum').innerText=d.score;
 document.getElementById('retFill').style.width=d.score+'%';
-document.getElementById('retWeak').innerHTML=(d.weak_points||[]).map(w=>'<li><b>'+esc(w.line||'')+'</b> — '+esc(w.reason||'')+'</li>').join('')||'<li>Koi boring line nahi mili. 👍</li>';
+document.getElementById('retWeak').innerHTML=(d.weak_points||[]).map(w=>'<li><b>'+esc(w.line||'')+'</b> — '+esc(w.reason||'')+'</li>').join('')||'<li>Koi boring line nahi mili. </li>';
 document.getElementById('retDrop').innerHTML=(d.drop_points||[]).map(w=>'<li><b>'+esc(w.at||'')+'</b> — '+esc(w.reason||'')+'</li>').join('')||'<li>Koi clear drop point nahi mila.</li>';
 document.getElementById('retFix').innerHTML=(d.fixes||[]).map(f=>'<li>'+esc(f)+'</li>').join('');}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Retention Check Karein');}
@@ -949,7 +950,7 @@ document.getElementById('pubOut').style.display='block';
 document.getElementById('pubNum').innerText=d.score;
 document.getElementById('pubFill').style.width=d.score+'%';
 document.getElementById('pubVerdict').innerText=d.verdict+' ('+d.passed+'/'+d.total+' pass)';
-document.getElementById('pubList').innerHTML=(d.checks||[]).map(c=>'<div class="check-row"><span>'+esc(c.label)+'<br><small style="color:var(--muted)">'+esc(c.tip||'')+'</small></span><span class="'+(c.passed?'ok':'no')+'">'+(c.passed?'✓ Pass':'✗ Fail')+'</span></div>').join('');}catch(e){showToast('Server error — dobara try karein.');}
+document.getElementById('pubList').innerHTML=(d.checks||[]).map(c=>'<div class="check-row"><span>'+esc(c.label)+'<br><small style="color:var(--muted)">'+esc(c.tip||'')+'</small></span><span class="'+(c.passed?'ok':'no')+'">'+(c.passed?' Pass':' Fail')+'</span></div>').join('');}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Publish Checklist');}
 
 async function checkViralScore(){
@@ -962,7 +963,7 @@ document.getElementById('viralOut').style.display='block';
 document.getElementById('viralNum').innerText=d.score;
 document.getElementById('viralFill').style.width=d.score+'%';
 document.getElementById('viralVerdict').innerText=d.verdict;
-document.getElementById('viralFix').innerHTML=(d.improvements||[]).map(f=>'<li>'+esc(f)+'</li>').join('')||'<li>Kuch sudharne ki zaroorat nahi — perfect! 🔥</li>';}catch(e){showToast('Server error — dobara try karein.');}
+document.getElementById('viralFix').innerHTML=(d.improvements||[]).map(f=>'<li>'+esc(f)+'</li>').join('')||'<li>Kuch sudharne ki zaroorat nahi — perfect! </li>';}catch(e){showToast('Server error — dobara try karein.');}
 setBusy(btn,false,'Viral Score');}
 
 async function saveCurrent(kind){
@@ -970,15 +971,15 @@ const L=window._last||{};
 const map={analyzer:['analyzeTitle','analyze'],ideas:['ideasTitle','ideas'],script:['scriptTitle','script'],thumbnail:['thumbnailTitle','thumbnail'],seo:['seoTitle','seo'],hooks:['hooksTitle','hooks'],titles:['titlesTitle','titles'],editor:['editorTitle','editor'],planner:['plannerTitle','planner'],chat:['chatTitle','chat']};
 const m=map[kind];if(!m||!L[m[1]]){showToast('Pehle result banayein, phir save karein.');return;}
 try{const d=await post('/api/library/save',{kind:kind,title:L[m[0]]||kind,content:L[m[1]]});
-if(d.error){showToast('Error: '+d.error);}else{showToast('✅ Save ho gaya — My Library mein dekh sakte hain.');}}catch(e){showToast('Server error — dobara try karein.');}}
+if(d.error){showToast('Error: '+d.error);}else{showToast(' Save ho gaya — My Library mein dekh sakte hain.');}}catch(e){showToast('Server error — dobara try karein.');}}
 async function loadLibrary(){
 const box=document.getElementById('libraryList');if(!box)return;box.innerHTML='<p class="hint">Loading...</p>';
 const kind=document.getElementById('libFilter').value;
 try{const d=await fetch('/api/library/list'+(kind?'?kind='+encodeURIComponent(kind):'')).then(r=>r.json());
 if(d.error){box.innerHTML='<p class="hint">Error: '+esc(d.error)+'</p>';return;}
-if(!(d.items||[]).length){box.innerHTML='<p class="hint">Abhi kuch save nahi hai. Kisi tool mein 💾 Save dabayein — yahan aapki apni items dikhengi.</p>';return;}
+if(!(d.items||[]).length){box.innerHTML='<p class="hint">Abhi kuch save nahi hai. Kisi tool mein  Save dabayein — yahan aapki apni items dikhengi.</p>';return;}
 window._libItems=d.items||[];
-box.innerHTML=(d.items||[]).map(it=>'<div class="idea-card"><h3>'+esc(it.title)+'</h3><p><span class="tag">'+esc(it.kind)+'</span> <span style="color:var(--muted);font-size:14px">'+esc(it.created_at||'')+'</span></p><pre class="script" style="background:#18181b;border-radius:10px;padding:14px;max-height:220px;overflow:auto">'+esc((it.content||'').slice(0,3000))+'</pre><button class="btn btn-ghost btn-sm" onclick="copyLibItem('+it.id+')">📋 Copy</button> <button class="btn btn-ghost btn-sm" onclick="deleteSaved('+it.id+')">🗑️ Delete</button></div>').join('');}catch(e){box.innerHTML='<p class="hint">Server error — dobara try karein.</p>';}}
+box.innerHTML=(d.items||[]).map(it=>'<div class="idea-card"><h3>'+esc(it.title)+'</h3><p><span class="tag">'+esc(it.kind)+'</span> <span style="color:var(--muted);font-size:14px">'+esc(it.created_at||'')+'</span></p><pre class="script" style="background:#18181b;border-radius:10px;padding:14px;max-height:220px;overflow:auto">'+esc((it.content||'').slice(0,3000))+'</pre><button class="btn btn-ghost btn-sm" onclick="copyLibItem('+it.id+')"> Copy</button> <button class="btn btn-ghost btn-sm" onclick="deleteSaved('+it.id+')"> Delete</button></div>').join('');}catch(e){box.innerHTML='<p class="hint">Server error — dobara try karein.</p>';}}
 function copyLibItem(id){const it=(window._libItems||[]).find(x=>x.id===id);if(it)copyVal(it.content);}
 async function deleteSaved(id){try{const d=await post('/api/library/delete',{id:id});if(d.error){showToast('Error: '+d.error);}else{showToast('Delete ho gaya.');loadLibrary();}}catch(e){showToast('Server error — dobara try karein.');}}
 function downloadEditor(){
@@ -996,10 +997,10 @@ async function changePassword(){
 const cur=document.getElementById('curPwd').value;const nw=document.getElementById('newPwd').value;
 if(!cur||!nw)return showToast('Dono passwords likhein');
 try{const d=await post('/api/account/change-password',{current:cur,new:nw});
-if(d.error)showToast('Error: '+d.error);else{showToast('✅ '+d.message);document.getElementById('curPwd').value='';document.getElementById('newPwd').value='';}}catch(e){showToast('Server error — dobara try karein.');}}
+if(d.error)showToast('Error: '+d.error);else{showToast(' '+d.message);document.getElementById('curPwd').value='';document.getElementById('newPwd').value='';}}catch(e){showToast('Server error — dobara try karein.');}}
 async function logoutAll(){
 try{const d=await post('/api/account/logout-all',{});
-if(d.error)showToast('Error: '+d.error);else showToast('✅ '+d.message);}catch(e){showToast('Server error — dobara try karein.');}}
+if(d.error)showToast('Error: '+d.error);else showToast(' '+d.message);}catch(e){showToast('Server error — dobara try karein.');}}
 async function deleteAccount(){
 if(!confirm('Account delete kar dein? Ye wapas nahi hoga — aapka account, library aur requests sab delete ho jayenge.'))return;
 if(!confirm('Pakka? Delete ke baad dobara signup karna hoga.'))return;

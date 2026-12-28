@@ -10,7 +10,7 @@
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
 body{display:flex;min-height:100vh;background:#000;color:#fff}
 .left-panel{flex:1;background:linear-gradient(135deg,#111116 0%,#1a1a24 100%);display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;border-right:1px solid #27272a}
-.left-panel::before{content:'';position:absolute;width:400px;height:400px;background:rgba(229,9,20,.2);border-radius:50%;filter:blur(100px);top:-100px;left:-100px}
+.left-panel::before{content:'';position:absolute;width:400px;height:400px;background:rgba(212,160,23,.2);border-radius:50%;filter:blur(100px);top:-100px;left:-100px}
 .brand-logo{font-size:36px;font-weight:800;margin-bottom:20px;z-index:1}
 .brand-text{font-size:48px;font-weight:800;line-height:1.1;margin-bottom:20px;z-index:1}
 .brand-subtext{font-size:18px;color:#a1a1aa;max-width:420px;z-index:1}
@@ -21,23 +21,24 @@ body{display:flex;min-height:100vh;background:#000;color:#fff}
 .form-group{margin-bottom:15px}
 label{display:block;font-size:13px;font-weight:600;margin-bottom:8px;color:#e4e4e7}
 input{width:100%;padding:13px;background:#111116;border:1px solid #27272a;border-radius:8px;color:#fff;font-size:15px;outline:none}
-input:focus{border-color:#e50914;box-shadow:0 0 0 2px rgba(229,9,20,.2)}
+input:focus{border-color:#d4a017;box-shadow:0 0 0 2px rgba(212,160,23,.2)}
 .strength-meter{height:4px;background:#27272a;border-radius:2px;margin-top:8px;display:flex;gap:4px}
 .strength-segment{flex:1;border-radius:2px}
 .strength-text{font-size:11px;color:#a1a1aa;margin-top:5px;text-align:right}
-.btn{width:100%;padding:13px;background:#e50914;border:none;border-radius:8px;color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:10px}
+.btn{width:100%;padding:13px;background:#d4a017;border:none;border-radius:8px;color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:10px}
 .btn:hover{background:#b80710}
 .link{text-align:center;display:block;margin-top:18px;color:#a1a1aa;font-size:14px;text-decoration:none}
 .link:hover{color:#fff}
 .alert{padding:12px;border-radius:8px;margin-bottom:18px;font-size:14px;text-align:center}
-.alert.error{background:rgba(229,9,20,.1);color:#ff6b6b;border:1px solid rgba(229,9,20,.3)}
+.alert.error{background:rgba(212,160,23,.1);color:#ff6b6b;border:1px solid rgba(212,160,23,.3)}
 .alert.success{background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.3)}
 @media(max-width:768px){body{flex-direction:column}.left-panel{display:none}.right-panel{width:100%}}
 </style>
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
 <div class="left-panel">
-<div class="brand-logo">⚡ AHSAM JARVIS</div>
+<div class="brand-logo"> AHSAM JARVIS</div>
 <div class="brand-text">Banayein. Analyze Karein. Grow Karein.</div>
 <div class="brand-subtext">AI tools se apna channel grow karne wale creators se judiye.</div>
 </div>
@@ -56,13 +57,14 @@ input:focus{border-color:#e50914;box-shadow:0 0 0 2px rgba(229,9,20,.2)}
 <div class="strength-meter"><div class="strength-segment" id="seg1"></div><div class="strength-segment" id="seg2"></div><div class="strength-segment" id="seg3"></div><div class="strength-segment" id="seg4"></div></div>
 <div class="strength-text" id="strength-text">Kam se kam 8 characters, 1 bara harf (A-Z), 1 number</div></div>
 <div class="form-group" style="background:#111116;padding:15px;border-radius:8px;border:1px solid #27272a">
-<label style="color:#e50914">Insaan Hone Ki Tasdeeq</label>
+<label style="color:#d4a017">Insaan Hone Ki Tasdeeq</label>
 <p style="font-size:14px;margin-bottom:8px">{{ n1 }} + {{ n2 }} kitna hota hai?</p>
 <input type="number" name="captcha" placeholder="Jawab likhein..." required>
 </div>
 <button type="submit" class="btn">Account Banayein aur OTP Bhejein</button>
 </form>
 <a href="/login" class="link">Pehle se account hai? Login karein</a>
+<p style="text-align:center;margin-top:22px;color:#52525b;font-size:12px;line-height:1.7">© 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan</p>
 </div>
 </div>
 <script>
@@ -74,7 +76,7 @@ const v=pwd.value;let s=0;
 if(v.length>=8)s++; if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[$@#&!]/.test(v))s++;
 let color='#27272a',t='Kamzor',n=1;
 if(v.length===0){n=0;t='Kam se kam 8 characters, 1 bara harf (A-Z), 1 number';color='#a1a1aa'}
-else if(s<=1){n=1;t='Kamzor';color='#e50914'}
+else if(s<=1){n=1;t='Kamzor';color='#d4a017'}
 else if(s===2){n=2;t='Theek hai';color='#f59e0b'}
 else if(s===3){n=3;t='Achha';color='#f59e0b'}
 else{n=4;t='Mazboot';color='#10b981'}

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#e50914"/><stop offset=".55" stop-color="#ec4899"/><stop offset="1" stop-color="#7c3aed"/>
+    <stop offset="0" stop-color="#ffe29a"/><stop offset=".55" stop-color="#f2c14e"/><stop offset="1" stop-color="#c9930a"/>
   </linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <path d="M36 8 L16 36 h12 L26 56 L48 28 H34 Z" fill="#fff"/>
+  <rect width="64" height="64" rx="14" fill="#050507"/>
+  <text x="32" y="42" font-family="Arial, sans-serif" font-size="26" font-weight="900" fill="url(#g)" text-anchor="middle">AJ</text>
 </svg>

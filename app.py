@@ -1,10 +1,37 @@
 """
-AHSAM JARVIS PRO v6.7 - Security-Hardened Creator Suite
+AHSAM JARVIS PRO v6.9 - Black Gold Premium Creator Suite
 Flask + SQLite (PythonAnywhere live) / PostgreSQL (optional, DATABASE_URL)
 
 Live: https://Ahsamkhan.pythonanywhere.com (PythonAnywhere free, SQLite).
 Deploy: zip upload -> Files tab -> unzip -> Web tab Disable + Enable.
 Monthly: "Run until 1 month from today" click karna lazmi hai (free tier).
+
+v6.9 changes (Option 1 Black Gold redesign + pricing + simple purchasing):
+- Har page ek hi Black Gold style (static/theme.css), emoji khatam,
+  mobile 360/390/430, tablet, MacBook, desktop — side scroll nahi.
+- Home Option 1 exact: badge, "Know why your videos don't grow.",
+  Sample Report card (numbers saaf SAMPLE likhe, jhoota review nahi).
+- Naye pages: /pricing aur /sample-report (+ sitemap).
+- Price: regular $60/$362/$723; first 50 customers 40% off
+  $36/$217/$434 (approx Rs. 10,000/60,000/120,000 Easypaisa).
+  50 approved paid customers ke baad offer khud band, regular PKR
+  approx Rs. 16,667/100,000/200,000 lagta hai (_pricing_state).
+- Purchasing 3 steps ek screen par (/pro): plan choose, Easypaisa
+  number+amount copy + Transaction ID, status wahin (Pending/Active)
+  naye /api/pro/status se. WhatsApp screenshot sirf masla ho to.
+- Saare purane functions barkarar; sirf design/price/status joda gaya.
+
+v6.8 changes (company identity + Pro page — koi function change nahi):
+- Har template footer mein company pehchan: © 2026 Ahsam 2D Animation
+  Company, Owner Muhammad Ahsam Khan, Lahore, Pakistan (19/19 templates).
+- About page: Owner & CEO — Ahsam 2D Animation Company line + company card.
+- Privacy/Terms/Refund mein company naam wali line.
+- Pro page: professional "kyun lein / doosre tools se alag kya hai" copy
+  (Roman Urdu/Asia creator, kam-bheed niche, ideas+script+thumbnail+SEO
+  ek jagah, 7-day trial) — views/monetisation ki koi guarantee nahi,
+  sachi baat saaf likhi hai. Activation ke 5 steps numbered.
+- Version v6.8: health, dashboard brand-sub, User-Agent.
+- Tools/login/admin/APIs/routes/pricing bilkul untouched.
 
 v6.7 changes (editor/QA pass — fresh review of the whole app):
 - CRITICAL: /api/trending rate limit ulta tha (pehli 30 requests hamesha 429)
@@ -208,13 +235,69 @@ STRIPE_CONFIGURED = bool(stripe is not None and STRIPE_SECRET_KEY and STRIPE_PRI
 if stripe is not None and STRIPE_SECRET_KEY:
     stripe.api_key = STRIPE_SECRET_KEY
 
-# ---------- v6.6: Plans + pricing (single source of truth) ----------
-# Monthly Rs. 10,000; 6-month 5% off = Rs. 57,000; 1-year 7% off = Rs. 111,600.
+# ---------- v6.9: Plans + pricing (single source of truth) ----------
+# Regular: $60/month, $362 (6 month), $723 (1 year).
+# First 50 customers: 40% off -> $36 / $217 / $434,
+# Easypaisa par approx Rs. 10,000 / 60,000 / 120,000.
+# Offer ke baad regular PKR approx Rs. 16,667 / 100,000 / 200,000.
+# "price" = first-50 offer wali PKR raqam (purana field, compatibility).
 PLANS = {
-    "monthly": {"label": "Monthly", "price": 10000, "days": 30},
-    "six_month": {"label": "6 Month", "price": 57000, "days": 180},
-    "yearly": {"label": "1 Year", "price": 111600, "days": 365},
+    "monthly": {"label": "Monthly", "period": "month", "days": 30,
+                "regular_usd": 60, "sale_usd": 36,
+                "price": 10000, "regular_pkr": 16667},
+    "six_month": {"label": "6 Month", "period": "6 months", "days": 180,
+                  "regular_usd": 362, "sale_usd": 217,
+                  "price": 60000, "regular_pkr": 100000},
+    "yearly": {"label": "1 Year", "period": "year", "days": 365,
+               "regular_usd": 723, "sale_usd": 434,
+               "price": 120000, "regular_pkr": 200000},
 }
+FIRST50_LIMIT = 50
+
+
+def _approved_paid_count():
+    """Kitne alag customers ki payment approve ho chuki hai (first-50 gin-ti).
+    DB/table na mile to 0 — offer on rehta hai, page kabhi tootta nahi."""
+    try:
+        conn = get_db()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(DISTINCT email) AS n FROM pro_requests "
+                "WHERE status='approved'").fetchone()
+            return int(row["n"] or 0) if row else 0
+        finally:
+            conn.close()
+    except Exception:
+        return 0
+
+
+def _pricing_state():
+    """v6.9: current pricing — first-50 offer on/off + har plan ki
+    payable USD/PKR raqam. Templates aur payment API dono yahin se lete
+    hain taake page par dikhai dene wali aur charge hone wali raqam
+    hamesha ek hi ho."""
+    approved = _approved_paid_count()
+    offer_active = approved < FIRST50_LIMIT
+    plans = {}
+    for key, plan in PLANS.items():
+        entry = dict(plan)
+        entry["payable_usd"] = plan["sale_usd"] if offer_active else plan["regular_usd"]
+        entry["payable_pkr"] = plan["price"] if offer_active else plan["regular_pkr"]
+        plans[key] = entry
+    return {
+        "offer_active": offer_active,
+        "approved_count": approved,
+        "remaining": max(0, FIRST50_LIMIT - approved) if offer_active else 0,
+        "limit": FIRST50_LIMIT,
+        "plans": plans,
+    }
+
+
+def _plan_payable_pkr(plan_key):
+    """Is waqt is plan ki asal payable PKR raqam (offer ke hisaab se)."""
+    state = _pricing_state()
+    plan = state["plans"].get(plan_key) or state["plans"]["monthly"]
+    return plan["payable_pkr"]
 FREE_DAILY_LIMIT = 10  # free users: roz 10 TOTAL AI uses (sab tools mila kar)
 TRIAL_DAYS = 7         # naye signups ko 7 din ka free Pro trial
 
@@ -568,7 +651,7 @@ def _geo_lookup_api(ip):
     """ip-api.com (free, no key) — sirf background thread se, 2 second timeout."""
     try:
         url = GEO_API_URL.format(ip=ip)
-        req = urllib.request.Request(url, headers={"User-Agent": "AHSAM-JARVIS/6.7"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AHSAM-JARVIS/6.9"})
         with urllib.request.urlopen(req, timeout=2) as r:
             data = json.loads(r.read().decode("utf-8", "replace"))
         if data.get("status") == "success":
@@ -1261,7 +1344,23 @@ def _require_pro():
 def home():
     # Public landing page - logged-in users ko "Open Dashboard" button dikhta hai
     return render_template("landing.html", logged_in=("user" in session),
+                           pricing=_pricing_state(),
                            csrf_token=_csrf_token(), site_notice=SITE_NOTICE)
+
+@app.route("/pricing")
+def pricing_page():
+    """v6.9: /pricing page — regular $60/$362/$723, first 50 ko 40% off
+    $36/$217/$434 (approx Rs. 10,000/60,000/120,000)."""
+    return render_template("pricing.html", logged_in=("user" in session),
+                           pricing=_pricing_state())
+
+
+@app.route("/sample-report")
+def sample_report_page():
+    """v6.9: Sample Report — saare numbers saaf SAMPLE likhe hain,
+    kisi asal channel/customer ka data ya jhoota review nahi."""
+    return render_template("sample_report.html", logged_in=("user" in session))
+
 
 @app.route("/tools/analyzer")
 def tools_analyzer_page():
@@ -1283,9 +1382,10 @@ def sitemap():
     """v6.6: real lastmod per page (update dates) — 'always today' khatam (E2).
     /login aur /signup sitemap se nikaale (auth pages index nahi karne)."""
     base = request.url_root.rstrip("/")
-    pages = [("", "2026-11-28"), ("/tools/analyzer", "2026-11-27"),
-             ("/tools/thumbnail", "2026-11-27"), ("/tools/titles", "2026-11-27"),
-             ("/pro", "2026-11-28"), ("/privacy", "2026-11-28"),
+    pages = [("", "2026-12-28"), ("/tools/analyzer", "2026-12-28"),
+             ("/tools/thumbnail", "2026-12-28"), ("/tools/titles", "2026-12-28"),
+             ("/pricing", "2026-12-28"), ("/sample-report", "2026-12-28"),
+             ("/pro", "2026-12-28"), ("/privacy", "2026-11-28"),
              ("/terms", "2026-11-28"), ("/refund", "2026-11-28"),
              ("/about", "2026-11-28")]
     urls = "".join(f"<url><loc>{base}{p or '/'}</loc><lastmod>{lm}</lastmod><changefreq>weekly</changefreq></url>" for p, lm in pages)
@@ -1495,19 +1595,25 @@ def about():
 
 @app.route("/pro")
 def pro_page():
-    """Pricing page (v6.6): 3 plans — Monthly Rs. 10,000 / 6-month Rs. 57,000 /
-    1-year Rs. 111,600. Manual Easypaisa payment (Stripe nahi hai — F3)."""
+    """v6.9: Purchasing ek screen, 3 steps — plan choose, Easypaisa
+    number+amount copy + Transaction ID, status wahin. Regular
+    $60/$362/$723, first 50 ko 40% off $36/$217/$434
+    (approx Rs. 10,000/60,000/120,000)."""
     email = session.get("email", "") if "user" in session else ""
     plan = _plan_status(email) if email else None
     return render_template(
         "pro.html",
         logged_in=("user" in session),
         is_pro=plan["is_pro"] if plan else False,
-        is_trial=plan["trial"] if plan else False,
+        is_trial=(plan["trial"] and not plan["paid_pro"]) if plan else False,
         trial_days_left=plan["trial_days_left"] if plan else 0,
         pro_until=plan["pro_until"] if plan else None,
         plan_label=(PLANS.get(plan["plan"] or "", {}).get("label") if plan and plan["plan"] else None),
         plans=PLANS,
+        pricing=_pricing_state(),
+        selected_plan=(request.args.get("plan") if request.args.get("plan") in PLANS else "monthly"),
+        easypaisa_number=EASYPAISA_NUMBER,
+        easypaisa_name=EASYPAISA_NAME,
         stripe_configured=False,  # v6.6: Stripe account nahi hai — dead button hataya
         csrf_token=_csrf_token(),
         email=email,
@@ -1562,7 +1668,7 @@ def api_stripe_webhook():
             email = (obj.get("customer_email") or obj.get("client_reference_id") or "").strip().lower()
             if email:
                 # v6.6: Pro ab expiry ke saath milta hai (monthly plan).
-                amount = int((obj.get("amount_total") or 0) // 100) if obj.get("amount_total") else PLANS["monthly"]["price"]
+                amount = int((obj.get("amount_total") or 0) // 100) if obj.get("amount_total") else _plan_payable_pkr("monthly")
                 _activate_pro(email, "monthly", amount, "stripe-webhook")
                 conn = get_db()
                 try:
@@ -1621,7 +1727,7 @@ def api_pro_manual():
             return jsonify({"error": "Sirf Easypaisa se payment hoti hai."})
         if plan_key not in PLANS:
             return jsonify({"error": "Sahi plan chunein."})
-        amount = PLANS[plan_key]["price"]
+        amount = _plan_payable_pkr(plan_key)  # v6.9: offer ke hisaab se
         email = session.get("email", "")
         already_pro = is_pro_user()
         # txn ID validation (P3): numeric, 9-12 digits.
@@ -1724,6 +1830,41 @@ def pro_request_status():
         req_list.append(d)
     return render_template("pro_request.html", requests=req_list, plan=plan, plans=PLANS,
                            csrf_token=_csrf_token())
+
+@app.route("/api/pro/status")
+def api_pro_status():
+    """v6.9: purchasing screen par status (Pending/Active) wahin dikhane
+    ke liye — plan haalat + sab se nayi Pro request. Sirf apna data."""
+    err = require_login()
+    if err:
+        return err
+    email = session.get("email", "")
+    plan = _plan_status(email)
+    latest = None
+    conn = get_db()
+    try:
+        _expire_stale_requests(conn)
+        row = conn.execute(
+            "SELECT status, plan, amount, reference, created_at FROM pro_requests "
+            "WHERE email=? ORDER BY id DESC LIMIT 1", (email,)).fetchone()
+        if row:
+            latest = {
+                "status": row["status"], "plan": row["plan"],
+                "plan_label": PLANS.get(row["plan"] or "", {}).get("label", row["plan"]),
+                "amount": row["amount"], "reference": row["reference"],
+                "created_at": row["created_at"],
+            }
+    finally:
+        conn.close()
+    return jsonify({
+        "is_pro": plan["is_pro"],
+        "is_trial": plan["trial"] and not plan["paid_pro"],
+        "trial_days_left": plan["trial_days_left"],
+        "pro_until": plan["pro_until"].strftime("%d %b %Y") if plan["pro_until"] else None,
+        "plan_label": (PLANS.get(plan["plan"] or "", {}).get("label") if plan["plan"] else None),
+        "latest_request": latest,
+    })
+
 
 @app.route("/api/usage")
 def api_usage():
@@ -3069,7 +3210,7 @@ def api_voiceover():
 @app.route("/api/health", methods=["GET"])
 def api_health():
     # v6.3 (M25): public health mein config flags nahi - sirf ok/version.
-    return jsonify({"ok": True, "version": "v6.7"})
+    return jsonify({"ok": True, "version": "v6.9"})
 
 # ---------- My Library: per-user saved items (sirf apna data) ----------
 
@@ -3188,21 +3329,21 @@ def _thumb_fallback(title, topic):
     return {
         "variations": [
             {"name": "Bold / Shock",
-             "prompt": f"Cinematic YouTube thumbnail, main subject: {base}, shocked expressive face close-up, dramatic lighting, dark background with red and yellow glow, high contrast, ultra detailed, 16:9",
+             "prompt": f"Cinematic YouTube thumbnail, main subject: {base}, shocked expressive face close-up, dramatic lighting, black background with gold glow, high contrast, ultra detailed, 16:9",
              "thumbnail_text": base.upper()[:20] or "DEKHEIN!",
-             "colors": ["#E50914", "#FFD700", "#0A0A1A"],
+             "colors": ["#050507", "#F2C14E", "#FFFFFF"],
              "negative_prompt": "blurry, low quality, watermark, extra text, distorted face",
              "aspect_ratio": "16:9"},
             {"name": "Clean / Pro",
-             "prompt": f"Professional YouTube thumbnail, subject: {base}, clean composition, subject on right, empty space on left for text, studio lighting, blue and purple gradient background, sharp, premium look, 16:9",
+             "prompt": f"Professional YouTube thumbnail, subject: {base}, clean composition, subject on right, empty space on left for text, studio lighting, black and gold gradient background, sharp, premium look, 16:9",
              "thumbnail_text": base[:18] or "NEW VIDEO",
-             "colors": ["#2563EB", "#7C3AED", "#FFFFFF"],
+             "colors": ["#050507", "#D4A017", "#FFFFFF"],
              "negative_prompt": "cluttered, messy, low resolution, watermark, too much text",
              "aspect_ratio": "16:9"},
             {"name": "Minimal / Clean",
              "prompt": f"Minimal clean YouTube thumbnail about {base}, one strong subject centered, lots of empty space, soft gradient background, one bold color accent, very little clutter, modern premium look, 16:9",
              "thumbnail_text": base[:12].upper() or "NEW",
-             "colors": ["#FFFFFF", "#111827", "#7C3AED"],
+             "colors": ["#FFFFFF", "#111114", "#F2C14E"],
              "negative_prompt": "cluttered, busy, many objects, watermark, too much text, blurry",
              "aspect_ratio": "16:9"},
             {"name": "Emotional / Story",
@@ -3483,8 +3624,8 @@ def api_publish():
             "Check karein - pehle 10 sec mein sab se interesting baat honi chahiye.")
         passed = sum(1 for c in checks if c["passed"])
         score = round(passed / len(checks) * 100) if checks else 0
-        verdict = ("Ready to publish! 🚀" if score >= 80 else
-                   "Almost ready - upar ke ✗ wale points theek karein." if score >= 50 else
+        verdict = ("Ready to publish! " if score >= 80 else
+                   "Almost ready - upar ke  wale points theek karein." if score >= 50 else
                    "Abhi publish na karein - pehle title, description aur tags theek karein.")
         return jsonify({"score": score, "passed": passed, "total": len(checks),
                         "checks": checks, "verdict": verdict})
@@ -3544,7 +3685,7 @@ def api_viral_score():
         if niche:
             score += 3
         score = min(100, max(0, score))
-        verdict = ("Viral hone ka strong chance! 🔥" if score >= 80 else
+        verdict = ("Viral hone ka strong chance! " if score >= 80 else
                    "Acha title hai - upar ki 2-3 cheezein sudhar lein to aur behtar hoga." if score >= 55 else
                    "Title kamzor hai - power words, number aur sawal daalein.")
         return jsonify({"score": score, "title": title, "niche": niche,

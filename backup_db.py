@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AHSAM JARVIS — Database backup helper (v6.7).
+"""AHSAM JARVIS — Database backup helper (v6.9).
 
 Roz chalao (ya cron mein daalo): jarvis.db ki timestamped copy banata hai.
 
@@ -26,7 +26,7 @@ BACKUP_DIR = os.path.join(_SCRIPT_DIR, "backups")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AHSAM JARVIS DB backup (v6.7)")
+    parser = argparse.ArgumentParser(description="AHSAM JARVIS DB backup (v6.9)")
     parser.add_argument("--keep", type=int, default=30,
                         help="Kitne aakhri backups rakhne hain (default 30, purane delete hote hain)")
     args = parser.parse_args()

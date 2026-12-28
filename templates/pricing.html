@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pricing — AHSAM JARVIS Pro</title>
+<meta name="description" content="AHSAM JARVIS Pro pricing: regular $60/month, $362 for 6 months, $723 for 1 year. First 50 customers get 40% off: $36, $217, $434 (approx Rs. 10,000 / 60,000 / 120,000).">
+<link rel="canonical" href="https://Ahsamkhan.pythonanywhere.com/pricing">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta property="og:title" content="Pricing — AHSAM JARVIS Pro">
+<meta property="og:description" content="First 50 customers: 40% off. $36/month instead of $60. Approx Rs. 10,000. 7-day free Pro trial, no card required.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://Ahsamkhan.pythonanywhere.com/pricing">
+<meta property="og:image" content="https://Ahsamkhan.pythonanywhere.com/static/og-image.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+body{background:#050507;color:#fff;line-height:1.6}
+.hero{text-align:center;padding:64px 0 10px}
+h1{font-size:clamp(34px,5.5vw,58px);font-weight:900;letter-spacing:-1px;line-height:1.12}
+.sub{color:#c9c9d1;max-width:680px;margin:16px auto 0;font-size:17px}
+.offer{display:inline-block;margin-top:20px;border:1px solid rgba(212,160,23,.5);background:rgba(212,160,23,.12);color:#ffe29a;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:40px 0 14px}
+.plan{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:28px 24px;display:flex;flex-direction:column}
+.plan.hot{border:1px solid #d4a017;box-shadow:0 0 40px rgba(212,160,23,.20)}
+.plan h2{font-size:20px}
+.tag{align-self:flex-start;background:rgba(212,160,23,.16);color:#ffe29a;border:1px solid rgba(212,160,23,.45);font-size:12px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:4px 11px;margin-bottom:12px}
+.regular{color:#9a9aa5;text-decoration:line-through;font-size:17px;font-weight:700;margin-top:14px}
+.price{font-size:46px;font-weight:900;line-height:1.1}
+.price small{font-size:15px;color:#c9c9d1;font-weight:600}
+.pkr{color:#f2c14e;font-weight:800;font-size:17px;margin:4px 0 2px}
+.per{color:#9a9aa5;font-size:14px}
+.plan ul{list-style:none;margin:18px 0 22px;color:#e6e6ec;line-height:2;font-size:15px}
+.plan ul li:before{content:"— ";color:#f2c14e;font-weight:800}
+.plan .btn{margin-top:auto;text-align:center;padding:14px 20px}
+.note{color:#9a9aa5;font-size:14px;text-align:center;max-width:760px;margin:10px auto}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:26px 0 8px}
+.step{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:24px}
+.step b{color:#f2c14e;font-size:13px;letter-spacing:.14em}
+.step h3{margin:8px 0 6px;font-size:19px}
+.step p{color:#c9c9d1;font-size:15px}
+h2.sec{text-align:center;font-size:30px;font-weight:900;margin-top:54px}
+.free{max-width:760px;margin:34px auto 0;text-align:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:26px}
+.free p{color:#c9c9d1;margin:8px 0 16px}
+@media(max-width:900px){.plans,.steps{grid-template-columns:1fr}.hero{padding-top:42px}}
+</style>
+<link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+<nav class="aj-nav"><div class="aj-nav-in">
+<a class="aj-brand" href="/"><span class="aj-mark">AJ</span><span>AHSAM<small>JARVIS</small></span></a>
+<div class="aj-links">
+<a href="/#tools">Product</a><a href="/sample-report">Sample Report</a><a href="/pricing">Pricing</a>
+{% if logged_in %}<a href="/dashboard">Dashboard</a>{% else %}<a href="/login">Login</a>{% endif %}
+</div>
+<a class="btn aj-cta" href="{% if logged_in %}/dashboard{% else %}/signup{% endif %}">Start Free</a>
+</div></nav>
+
+<main class="aj-wrap">
+<div class="hero">
+<span class="aj-badge">SIMPLE PRICING</span>
+<h1>Pro pricing, <span class="gold-text">saaf aur seedhi.</span></h1>
+<p class="sub">Pehle 7-day free Pro trial se sab check karein. Pasand aaye to Pro lein — card ki zaroorat nahi, Easypaisa se payment hoti hai.</p>
+{% if pricing.offer_active %}
+<div class="offer">First 50 customers — 40% OFF{% if pricing.remaining is not none %} · {{ pricing.remaining }} jagah baaki{% endif %}</div>
+{% else %}
+<div class="offer">First-50 offer khatam — regular price chal rahi hai</div>
+{% endif %}
+</div>
+
+<div class="plans">
+{% for key, p in pricing.plans.items() %}
+<div class="plan{% if key == 'six_month' %} hot{% endif %}">
+{% if key == 'six_month' %}<span class="tag">MOST POPULAR</span>{% elif key == 'yearly' %}<span class="tag">BEST VALUE</span>{% else %}<span class="tag">START HERE</span>{% endif %}
+<h2>{{ p.label }}</h2>
+{% if pricing.offer_active %}<div class="regular">Regular ${{ p.regular_usd }}</div>{% endif %}
+<div class="price">${{ p.payable_usd }}<small> / {{ p.period }}</small></div>
+<div class="pkr">Approx Rs. {{ "{:,}".format(p.payable_pkr) }}</div>
+<div class="per">{{ p.days }} din Pro access{% if pricing.offer_active %} · 40% off applied{% endif %}</div>
+<ul>
+<li>Sab tools unlimited</li>
+<li>Voiceover Studio</li>
+<li>Editor Plan download</li>
+<li>AI Chat coach</li>
+<li>Priority WhatsApp support</li>
+</ul>
+<a class="btn" href="/pro?plan={{ key }}">Choose {{ p.label }}</a>
+</div>
+{% endfor %}
+</div>
+<p class="note">Dollar price asal price hai. PKR raqam approx hai — Easypaisa par wohi PKR raqam bhejni hai jo upar likhi hai (Rs. 10,000 / 60,000 / 120,000 first-50 offer mein). Dollar rate bohat badle to PKR approx line update ho sakti hai; jo raqam payment ke waqt page par dikhegi, wohi lagegi.</p>
+
+<h2 class="sec">Purchasing — sirf 3 steps</h2>
+<div class="steps">
+<div class="step"><b>STEP 1</b><h3>Plan choose karein</h3><p>Monthly, 6 Month ya 1 Year — ek click.</p></div>
+<div class="step"><b>STEP 2</b><h3>Pay karein, Transaction ID likhein</h3><p>Ek hi screen par Easypaisa number, amount aur copy button. Pay karke Transaction ID wahin likh dein.</p></div>
+<div class="step"><b>STEP 3</b><h3>Status wahin dekhein</h3><p>Pending ya Active — status usi screen par dikhta hai. Screenshot sirf masla ho to WhatsApp karein.</p></div>
+</div>
+
+<div class="free">
+<h2>Free se shuru karein</h2>
+<p>Bina login free demo, free account se roz 10 AI uses, aur naye signup par 7-day free Pro trial. Koi card nahi manga jata.</p>
+<a class="btn" href="/signup">Start Free</a>
+</div>
+<p class="note" style="margin-top:26px">Sachi baat: views, subscribers ya monetisation ki guarantee nahi di jati — ye content, mehnat aur consistency par hai. Refund policy: <a href="/refund" style="color:#f2c14e">7-day refund</a>.</p>
+</main>
+
+<footer class="aj-footer">
+<a href="/#tools">Product</a>·<a href="/sample-report">Sample Report</a>·<a href="/pricing">Pricing</a>·<a href="/about">About</a>·<a href="/privacy">Privacy</a>·<a href="/terms">Terms</a>·<a href="/refund">Refund</a><br>
+© 2026 Ahsam 2D Animation Company · Owner: Muhammad Ahsam Khan · Lahore, Pakistan
+</footer>
+<a class="btn sticky-cta" href="/signup">Start Free — 7-day Pro trial</a>
+</body>
+</html>

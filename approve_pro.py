@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AHSAM JARVIS — Pro approve helper (console). v6.7
+"""AHSAM JARVIS — Pro approve helper (console). v6.9
 
 Admin ke liye: Easypaisa manual Pro requests dekhein aur approve karein.
 Payment check karne ke baad user ko Pro bana dein (expiry ke saath).
@@ -13,8 +13,10 @@ Usage (project folder mein, jahan jarvis.db hai):
   python3 approve_pro.py --approve user@email.com [--plan monthly]
       Us user ko Pro bana dein (pro_until = ab + plan duration) aur uski
       latest 'pending' Pro request ko 'approved' mark karein.
-      Plans: monthly (Rs. 10,000 / 30 din), six_month (Rs. 57,000 / 180 din),
-      yearly (Rs. 111,600 / 365 din).
+      Plans (first-50 offer, 40% off): monthly $36 / approx Rs. 10,000 (30 din),
+      six_month $217 / approx Rs. 60,000 (180 din), yearly $434 / approx
+      Rs. 120,000 (365 din). Regular: $60 / $362 / $723. Request ki amount
+      hi asal hai — CLI sirf fallback price use karta hai.
   python3 approve_pro.py --revoke user@email.com
       Us user ka Pro khatam karein (is_pro=0, pro_until=NULL).
 
@@ -44,8 +46,8 @@ DB_PATH = os.getenv("DB_PATH", os.path.join(_SCRIPT_DIR, "jarvis.db"))
 
 PLANS = {
     "monthly": {"label": "Monthly", "price": 10000, "days": 30},
-    "six_month": {"label": "6 Month", "price": 57000, "days": 180},
-    "yearly": {"label": "1 Year", "price": 111600, "days": 365},
+    "six_month": {"label": "6 Month", "price": 60000, "days": 180},
+    "yearly": {"label": "1 Year", "price": 120000, "days": 365},
 }
 
 
@@ -251,7 +253,7 @@ def revoke(email):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AHSAM JARVIS Pro approve helper (v6.7)")
+    parser = argparse.ArgumentParser(description="AHSAM JARVIS Pro approve helper (v6.9)")
     parser.add_argument("--list", action="store_true", help="Open Pro requests dikhayein (pending + awaiting_payment)")
     parser.add_argument("--list-pro", action="store_true", help="Active Pro users + expiry dikhayein")
     parser.add_argument("--approve", metavar="EMAIL", help="User ko Pro bana dein (pending request lazmi)")
